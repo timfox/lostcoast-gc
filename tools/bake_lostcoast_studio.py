@@ -1109,7 +1109,10 @@ def convert(vpks, name: str, lod: int, tex_max: int, out_dir: Path, flip: bool, 
 					# A key ring is five units long: 32 texels a side is already
 					# finer than his coat, and the skins file has to load in one
 					# piece from a heap that had 16 KB less with the full sheet.
-					nw, nh = pow2_fit(img.width, img.height, 32 if attach else tex_max)
+					# (a soldier's SMG is a hand's width on screen: 64 texels.
+					# Each soldier skin texel is heap, and at 128 the SMG
+					# alone left the fisherman's voice no room to open.)
+					nw, nh = pow2_fit(img.width, img.height, 32 if attach else (64 if name.startswith("combine") else tex_max))
 					rgba = resize_rgba(img.rgba, img.width, img.height, nw, nh)
 					idx, pal = palettise(rgba, nw, nh, False)
 					new_tex = len(textures)
@@ -1672,16 +1675,24 @@ def npc_spawns(src_bsp: Path, have: set[str]) -> list[dict]:
 				if pt.get("targetname", "").lower() in squads_done:
 					continue
 				squads_done.add(pt.get("targetname", "").lower())
+				# One monster_lc_squad per template, its soldiers made only when
+				# it fires (12 soldiers standing hidden from the map's start
+				# left the fisherman's voice no heap to open with).
+				sols, model = [], None
 				for tn in names:
 					for t in by_name.get(tn, []):
 						if t.get("classname") != "npc_combine_s":
 							continue
 						lc = "combine_super_soldier" if "super" in t.get("model", "").lower() else "combine_soldier"
-						if lc not in have:
+						if lc not in have or (model and lc != model):
 							continue
-						out.append({"model": lc, "origin": t.get("origin", "0 0 0"), "angles": t.get("angles", "0 0 0"),
-							"seq": "idle", "classname": "monster_lc_soldier",
-							"keys": {"lc_spawn": spawn, "lc_squad": pt.get("targetname", "")}})
+						model = lc
+						o = _parse3(t.get("origin", "0 0 0"))
+						sols.append(f"{o[0]:g} {o[1]:g} {o[2]:g} {_parse3(t.get('angles', '0 0 0'))[1]:g}")
+				if sols:
+					out.append({"model": model, "origin": sols[0].rsplit(" ", 1)[0], "angles": "0 0 0",
+						"seq": "idle", "classname": "monster_lc_squad",
+						"keys": {"targetname": pt.get("targetname", ""), "lc_spawn": spawn, "lc_soldiers": ";".join(sols[:4])}})
 	# path_corner chains the characters follow, as GoldSrc path_corners
 	seen: set[str] = set()
 	for start in path_starts:

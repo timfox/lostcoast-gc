@@ -20,6 +20,9 @@ media/ss_<map>.gcs, big-endian:
              2 fixed), u8 soundlevel, s16 pos xyz, u16 first_ref, u8 n_ref
   refs  2    u16 wave index (table padded to 32)
   waves 12   u32 data offset, u32 samples, pad
+  names 4    (header u16 at 24 = n_named) FNV-1a of the sample path, as the
+             game code emits it, for the last n_named waves: sounds the game
+             plays itself (a soldier's SMG shot), not the soundscape's
   data       IMA ADPCM, 4 bits a sample, high nibble first, mono, each wave
              starts from predictor 0 / step index 0 and is padded to 32
 """
@@ -42,6 +45,16 @@ sys.path.insert(0, str(ROOT / "tools"))
 from vpk import open_vpk_roots, read_first  # noqa: E402
 
 RATE = 22050
+# Sounds the game code plays (lostcoast_npcs.cpp), by the path it emits:
+# Weapon_SMG1.NPC_Single (game_sounds_weapons.txt) for the Combine soldier.
+GAME_SOUNDS = ["weapons/smg1/npc_smg1_fire1.wav"]
+
+
+def fnv1a(s: str) -> int:
+	h = 0x811C9DC5
+	for c in s.lower().encode():
+		h = ((h ^ c) * 0x01000193) & 0xFFFFFFFF
+	return h
 STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60,
 	66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371,
 	408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878,
@@ -181,6 +194,9 @@ def main() -> None:
 		r["first_ref"] = len(refs)
 		for w in r["waves"]:
 			refs.append(wave_ix.setdefault(w.lstrip("*#@><^)(}$!?"), len(wave_ix)))
+	named = [g for g in GAME_SOUNDS if g not in wave_ix]
+	for g in named:
+		wave_ix[g] = len(wave_ix)
 	data = bytearray()
 	wave_recs = []
 	with tempfile.TemporaryDirectory() as td:
@@ -210,17 +226,21 @@ def main() -> None:
 	ref_b += b"\0" * (-len(ref_b) % 32)
 	wave_b = b"".join(struct.pack(">III", ofs, ns, 0) for ofs, ns in wave_recs)
 	wave_b += b"\0" * (-len(wave_b) % 32)
+	name_b = b"".join(struct.pack(">I", fnv1a(g)) for g in named)
+	name_b += b"\0" * (-len(name_b) % 32)
+	wave_b += name_b
 	head_len = 32 + len(ent_b) + len(rule_b) + len(ref_b) + len(wave_b)
 	pad = b"\0" * (-head_len % 32)
 	hdr = struct.pack(">4sHHHHHHII", b"GCSS", 1, len(ent_recs), len(rules), len(wave_recs), len(refs),
 		RATE, head_len + len(pad), len(data))
+	hdr += struct.pack(">H", len(named))
 	hdr += b"\0" * (32 - len(hdr))
 	args.out.mkdir(parents=True, exist_ok=True)
 	path = args.out / f"ss_{args.map.stem}.gcs"
 	path.write_bytes(hdr + ent_b + rule_b + ref_b + wave_b + pad + bytes(data))
 	secs = sum(ns for _o, ns in wave_recs) / RATE
 	print(f"  wrote {path} ({path.stat().st_size} bytes): {len(ent_recs)} entities, {len(rules)} rules, "
-		f"{len(wave_recs)} waves, {secs:.0f} s at {RATE} Hz, tables {head_len} bytes")
+		f"{len(wave_recs)} waves ({len(named)} game sounds), {secs:.0f} s at {RATE} Hz, tables {head_len} bytes")
 
 
 if __name__ == "__main__":
