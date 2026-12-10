@@ -19,7 +19,12 @@ media/ss_<map>.gcs, big-endian:
              u8 pitch_min, pitch_max, u8 mode (0 ambient, 1 random ring,
              2 fixed), u8 soundlevel, s16 pos xyz, u16 first_ref, u8 n_ref
   refs  2    u16 wave index (table padded to 32)
-  waves 12   u32 data offset, u32 samples, pad
+  waves 12   u32 data offset, u32 samples, pad (table padded to 32)
+  names 4    header u16 at byte 24 = n_named. Then FNV-1a of each sample
+             path, as the game code emits it, for the last n_named waves.
+             Those are sounds the game plays itself (a soldier's SMG shot),
+             not the soundscape's rules. The engine reads them in
+             GC_SoundscapeGameSound.
   data       IMA ADPCM, 4 bits a sample, high nibble first, mono, each wave
              starts from predictor 0 / step index 0 and is padded to 32
 """
@@ -42,6 +47,51 @@ sys.path.insert(0, str(ROOT / "tools"))
 from vpk import open_vpk_roots, read_first  # noqa: E402
 
 RATE = 22050
+# Paths the game code emits on a weapon channel (lostcoast_npcs.cpp).
+# Weapon_SMG1.NPC_Single is the Combine soldier's shot. They occupy the
+# last slots of the wave table so the engine can find them by hash.
+GAME_SOUNDS = ("weapons/smg1/npc_smg1_fire1.wav",)
+# The loader refuses a pack past these (soundscape_gamecube.c).
+ENGINE_MAX_ENTS, ENGINE_MAX_RULES = 8, 48
+ENGINE_MAX_WAVES, ENGINE_MAX_REFS, ENGINE_MAX_NAMED = 48, 256, 8
+
+
+def game_sound_hash(sample: str) -> int:
+	"""FNV-1a of the path GC_SoundscapeGameSound looks up.
+
+	Leading * ! ^ ) # are skipped, then each byte is ASCII-lowered, matching
+	the engine's walk of the sample string.
+	"""
+	while sample[:1] in "*!^)#":
+		sample = sample[1:]
+	h = 0x811C9DC5
+	for ch in sample:
+		c = ord(ch)
+		if 65 <= c <= 90:
+			c += 32
+		h = ((h ^ c) * 0x01000193) & 0xFFFFFFFF
+	return h
+
+
+def gcs_header(n_ent: int, n_rule: int, n_wave: int, n_ref: int, data_ofs: int, data_bytes: int, n_named: int) -> bytes:
+	"""32-byte big-endian header. n_named is the high half of word 6."""
+	hdr = struct.pack(">4sHHHHHHIIH", b"GCSS", 1, n_ent, n_rule, n_wave, n_ref,
+		RATE, data_ofs, data_bytes, n_named)
+	return hdr + b"\0" * (32 - len(hdr))
+
+
+def sound_tables(wave_recs: list[tuple[int, int]], named: list[str]) -> tuple[bytes, bytes]:
+	"""Wave structs padded to 32, then one FNV-1a per named game sound.
+
+	The engine reads n_wave * 12 bytes, skips to the next 32-byte boundary,
+	then reads n_named hashes. Named sounds are the last n_named wave slots.
+	"""
+	wave_b = b"".join(struct.pack(">III", ofs, ns, 0) for ofs, ns in wave_recs)
+	wave_b += b"\0" * (-len(wave_b) % 32)
+	name_b = b"".join(struct.pack(">I", game_sound_hash(g)) for g in named)
+	return wave_b, name_b
+
+
 STEP = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60,
 	66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371,
 	408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878,
@@ -181,23 +231,46 @@ def main() -> None:
 		r["first_ref"] = len(refs)
 		for w in r["waves"]:
 			refs.append(wave_ix.setdefault(w.lstrip("*#@><^)(}$!?"), len(wave_ix)))
+	# Game sounds are the last waves even when a soundscape already used the
+	# same file: the engine looks them up only in those last slots.
+	named = list(GAME_SOUNDS)
 	data = bytearray()
 	wave_recs = []
 	with tempfile.TemporaryDirectory() as td:
-		for name in wave_ix:
+		def encode(name: str) -> tuple[int, int]:
 			raw = read_first(roots, "sound/" + name)
 			if not raw:
 				print(f"  missing wave {name}")
-				wave_recs.append((len(data), 0))
-				continue
+				return (len(data), 0)
 			src, dst = Path(td) / "in.wav", Path(td) / "out.raw"
 			src.write_bytes(raw)
 			subprocess.run(["sox", str(src), "-r", str(RATE), "-c", "1", "-b", "16", "-e", "signed",
 				"-t", "raw", str(dst)], check=True, capture_output=True)
 			pcm = np.frombuffer(dst.read_bytes(), "<i2")
-			wave_recs.append((len(data), len(pcm)))
-			data += ima_encode(pcm)
-			data += b"\0" * (-len(data) % 32)
+			rec = (len(data), len(pcm))
+			data.extend(ima_encode(pcm))
+			data.extend(b"\0" * (-len(data) % 32))
+			return rec
+
+		for name in wave_ix:
+			wave_recs.append(encode(name))
+		for name in named:
+			key = name
+			while key[:1] in "*!^)#":
+				key = key[1:]
+			if key in wave_ix and wave_recs[wave_ix[key]][1]:
+				wave_recs.append(wave_recs[wave_ix[key]])
+			else:
+				wave_recs.append(encode(key))
+	if (len(ent_recs) > ENGINE_MAX_ENTS or len(rules) > ENGINE_MAX_RULES
+			or len(wave_recs) > ENGINE_MAX_WAVES or len(refs) > ENGINE_MAX_REFS
+			or len(named) > ENGINE_MAX_NAMED):
+		raise SystemExit(
+			f"soundscape pack exceeds the engine tables: "
+			f"{len(ent_recs)} ents, {len(rules)} rules, {len(wave_recs)} waves, "
+			f"{len(refs)} refs, {len(named)} named "
+			f"(limits {ENGINE_MAX_ENTS}/{ENGINE_MAX_RULES}/{ENGINE_MAX_WAVES}/"
+			f"{ENGINE_MAX_REFS}/{ENGINE_MAX_NAMED})")
 	ent_b = b"".join(struct.pack(">hhhHHHI", int(o[0]), int(o[1]), int(o[2]), int(min(65535, rad)), fr, nr, 0)
 		for o, rad, fr, nr in ent_recs)
 	rule_b = b"".join(struct.pack(">HHBBBBBBhhhHBxxxxx",
@@ -208,19 +281,20 @@ def main() -> None:
 		for r in rules)
 	ref_b = b"".join(struct.pack(">H", x) for x in refs)
 	ref_b += b"\0" * (-len(ref_b) % 32)
-	wave_b = b"".join(struct.pack(">III", ofs, ns, 0) for ofs, ns in wave_recs)
-	wave_b += b"\0" * (-len(wave_b) % 32)
-	head_len = 32 + len(ent_b) + len(rule_b) + len(ref_b) + len(wave_b)
+	wave_b, name_b = sound_tables(wave_recs, named)
+	head_len = 32 + len(ent_b) + len(rule_b) + len(ref_b) + len(wave_b) + len(name_b)
 	pad = b"\0" * (-head_len % 32)
-	hdr = struct.pack(">4sHHHHHHII", b"GCSS", 1, len(ent_recs), len(rules), len(wave_recs), len(refs),
-		RATE, head_len + len(pad), len(data))
-	hdr += b"\0" * (32 - len(hdr))
+	hdr = gcs_header(len(ent_recs), len(rules), len(wave_recs), len(refs),
+		head_len + len(pad), len(data), len(named))
 	args.out.mkdir(parents=True, exist_ok=True)
 	path = args.out / f"ss_{args.map.stem}.gcs"
-	path.write_bytes(hdr + ent_b + rule_b + ref_b + wave_b + pad + bytes(data))
+	path.write_bytes(hdr + ent_b + rule_b + ref_b + wave_b + name_b + pad + bytes(data))
 	secs = sum(ns for _o, ns in wave_recs) / RATE
+	missing = sum(1 for _o, ns in wave_recs[-len(named):] if not ns) if named else 0
 	print(f"  wrote {path} ({path.stat().st_size} bytes): {len(ent_recs)} entities, {len(rules)} rules, "
-		f"{len(wave_recs)} waves, {secs:.0f} s at {RATE} Hz, tables {head_len} bytes")
+		f"{len(wave_recs)} waves ({len(named)} game sounds), {secs:.0f} s at {RATE} Hz, tables {head_len} bytes")
+	if missing:
+		raise SystemExit(f"soundscape pack is missing {missing} game sound(s); the soldiers' shots would be silent")
 
 
 if __name__ == "__main__":
