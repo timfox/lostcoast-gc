@@ -1,6 +1,12 @@
 # PORT_LOOP - Half-Life 2: Lost Coast (started Dec 10 2026, indefinite)
 Tim's goal: keep improving the Half-Life 2: Lost Coast GameCube port in small, verified steps. Priority order: crashes and hangs, memory and performance, rendering/visual correctness, menus, input, audio, then code cleanup. Tim is happy with steady quality over many rounds.
 
+## MUST-DO every round (added Dec 10 2026 12:20 AM, overrides anything weaker below)
+- Every round MUST build the DOL/ISO with the repo build scripts AND run it once in Dolphin (or via the repo's probe/playtest script). Until Dec 11 08:00 AM PT, use low-cost rendering (software/low-res settings the scripts allow) because the GPU is busy.
+- Every round MUST save at least one before/after screenshot, or one short clip, into `.port-work/captures/<YYYY-MM-DD>/<short-name>/`, full resolution, with a `NOTES.txt` (what it shows, commit hash).
+- If the build is broken, fixing the build IS the round's task. Say so in LOG.md.
+- A round that only touches host-side code or tools without a DOL/ISO build and a Dolphin run does NOT count as done. Do not end the round that way: add a build and run, or pick a task that can be built and run. Record in LOG.md: build result, Dolphin/probe run result, capture path.
+
 ## Where you work
 - Your worktree is `/home/tim/gc-port/lostcoast/wt` on branch `lc-grok-loop`. Work ONLY there. Do not edit Tim's other checkouts (`/home/tim/Desktop/lostcoast-gc` and the shared engine at `/run/media/tim/Expansion1/xash3d-gc` are other people's live trees; read them if you need to, do not change them).
 - Other agents are working on the other three ports at the same time, each in its own worktree. Keep to yours.
