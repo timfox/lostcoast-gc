@@ -326,6 +326,19 @@ if [[ -n "$HL1_VALVE" ]]; then
 		[[ -f "$STAGE/gfx/$f" ]] && continue
 		[[ -f "$HL1_VALVE/gfx/$f" ]] && cp -f "$HL1_VALVE/gfx/$f" "$STAGE/gfx/$f"
 	done
+	# Suit HUD: health numbers, the cross beside them, armor. Packed from the
+	# local Half-Life install at build time. These files stay out of git.
+	if [[ -f "$HL1_VALVE/sprites/hud.txt" ]]; then
+		mkdir -p "$STAGE/sprites"
+		cp -f "$HL1_VALVE/sprites/hud.txt" "$STAGE/sprites/hud.txt"
+		hud_n=0
+		for f in "$HL1_VALVE"/sprites/640hud*.spr "$HL1_VALVE"/sprites/crosshairs.spr; do
+			[[ -f "$f" ]] || continue
+			cp -f "$f" "$STAGE/sprites/"
+			hud_n=$((hud_n + 1))
+		done
+		echo "  + HUD sprites ($hud_n sheets + hud.txt)"
+	fi
 	# HL1 357 as store-only pk3 — loose models/ on ISO9660 breaks libogc DVD
 	# mount; gc_studio/ mirror is the CapFaces BSS load path.
 	if [[ -f "$HL1_VALVE/models/v_357.mdl" ]]; then
