@@ -93,8 +93,14 @@ for dir in "${DUMP_DIRS[@]}"; do
 done
 
 PASS=0
-# Require CapFaces pack load evidence (boot flag alone is not enough).
+# Older discs log the CapFaces pack. The world-DL route never does: it draws
+# the map and keeps presenting. Boot flag alone is not enough, and a skyline
+# line is not enough either (that prints before the second-frame hang).
 if grep -Eiq 'CapFaces pack loaded.*faces=[1-9]|CapFaces pack loaded faces=[1-9]' \
+	"$LOGDIR/dolphin.log" "$LOGDIR/stderr.log" "$LOGDIR/stdout.log" 2>/dev/null; then
+	PASS=1
+fi
+if grep -Eiq 'newgame frame 2 HUD done|frame heartbeat ' \
 	"$LOGDIR/dolphin.log" "$LOGDIR/stderr.log" "$LOGDIR/stdout.log" 2>/dev/null; then
 	PASS=1
 fi
