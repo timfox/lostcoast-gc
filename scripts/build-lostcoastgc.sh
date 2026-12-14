@@ -8,8 +8,6 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 if [[ -n "${LCGC_TAS:-}" && "$LCGC_TAS" != /* ]]; then
 	LCGC_TAS="$PWD/$LCGC_TAS"
 fi
-# shellcheck disable=SC1091
-source "$SCRIPT_DIR/env.sh"
 
 usage() {
 	cat <<'EOF'
@@ -43,6 +41,24 @@ while [[ $# -gt 0 ]]; do
 	shift
 done
 
+if (( DOL_ONLY && ISO_ONLY )); then
+	echo "error: choose either --dol-only or --iso-only" >&2
+	exit 2
+fi
+
+if (( ! DOL_ONLY )) && [[ -n "${LCGC_TAS:-}" ]]; then
+	if [[ ! -f "$LCGC_TAS" || ! -r "$LCGC_TAS" ]]; then
+		echo "error: requested TAS replay is missing or unreadable: $LCGC_TAS" >&2
+		exit 2
+	fi
+	if [[ ! -s "$LCGC_TAS" ]]; then
+		echo "error: requested TAS replay is empty: $LCGC_TAS" >&2
+		exit 2
+	fi
+fi
+
+# shellcheck disable=SC1091
+source "$SCRIPT_DIR/env.sh"
 lcgc_require_content
 
 BAKE="$LCGC_CACHE/bake"
@@ -141,7 +157,7 @@ if ! strings "$LCGC_DOL" | grep 'Need sd:/xash3d/lostcoast' >/dev/null; then
 fi
 
 bash "$SCRIPT_DIR/stage-lean-lostcoast.sh" d2_lostcoast
-STAGE="$XASH3D_GC_ISO_CACHE/lostcoast-smoke"
+STAGE="${LCGC_STAGE:-$XASH3D_GC_ISO_CACHE/lostcoast-smoke}"
 
 # Minimal GoldSrc boot files the smoke/retail disc tooling expects.
 for f in default.cfg config.cfg valve.rc; do
@@ -231,7 +247,7 @@ done
 # LCGC_TAS=path/to/name.tas: replay a pad script (engine tas_gamecube.c:
 # "frames buttons stickX stickY cstickX cstickY" a line) so a probe can walk
 # the player with nobody at the controls.
-if [[ -n "${LCGC_TAS:-}" && -f "${LCGC_TAS}" ]]; then
+if [[ -n "${LCGC_TAS:-}" ]]; then
 	mkdir -p "$NEST/lostcoast/tas"
 	replay_name="${LCGC_TAS##*/}"
 	replay_name="${replay_name%.tas}"
@@ -337,17 +353,33 @@ export LCGC_MENU="${LCGC_MENU:-0}"
 export MENU
 python3 - <<'PY'
 from pathlib import Path
+import filecmp
 import os
+import re
 import subprocess
 import tempfile
 
 iso = Path(os.environ["LCGC_ISO"])
+# The GameCube header stores the boot DOL offset at 0x420 (big endian).
+dol = Path(os.environ["LCGC_DOL"])
+with iso.open("rb") as disc, dol.open("rb") as expected:
+    disc.seek(0x420)
+    offset = int.from_bytes(disc.read(4), "big")
+    if offset < 0x2440 or offset + dol.stat().st_size > iso.stat().st_size:
+        raise SystemExit(f"invalid boot DOL offset: {offset:#x}")
+    disc.seek(offset)
+    while chunk := expected.read(64 * 1024):
+        if disc.read(len(chunk)) != chunk:
+            raise SystemExit("embedded boot DOL differs from build input")
+print(f"verified embedded boot DOL: {dol.stat().st_size} bytes at {offset:#x}")
+
 menu = os.environ.get("LCGC_MENU", "0") == "1" or os.environ.get("MENU", "0") == "1"
 vtd = Path(tempfile.mkdtemp(prefix="lcgc-iso-verify-"))
 try:
     checks = {
         "lostcoast/gamecube.cfg": 20,
         "lostcoast/liblist.gam": 20,
+        "lostcoast/maps/d2_lostcoast.bsp": 124,
         "lostcoast/media/cf_d2_lostcoast.gcp": 40_000,
         "lostcoast/media/wt_d2_lostcoast.gct": 100_000,
         "lostcoast/media/vis_d2_lostcoast.gcv": 10_000,
@@ -371,11 +403,18 @@ try:
         print(f"verify /xash3d/{rel}: {sz} bytes")
         if sz < min_sz:
             raise SystemExit(f"ISO pack too small: /xash3d/{rel} ({sz} < {min_sz})")
+    baked_map = Path(os.environ["LCGC_CACHE"]) / "bake/maps/d2_lostcoast.bsp"
+    if not filecmp.cmp(vtd / baked_map.name, baked_map, shallow=False):
+        raise SystemExit("packaged d2_lostcoast.bsp differs from the baked map")
+    print("verified packaged d2_lostcoast.bsp matches the baked map")
     cfg = (vtd / "gamecube.cfg").read_text()
     print(cfg)
     lib = (vtd / "liblist.gam").read_text()
-    if "startmap" not in lib or "d2_lostcoast" not in lib:
-        raise SystemExit("liblist.gam missing startmap d2_lostcoast")
+    startmaps = re.findall(r'^\s*startmap[ \t]+([^\r\n]+)', lib, re.MULTILINE | re.IGNORECASE)
+    if len(startmaps) != 1 or not re.fullmatch(
+        r'(?:"d2_lostcoast"|d2_lostcoast)[ \t]*(?://.*)?', startmaps[0]
+    ):
+        raise SystemExit("liblist.gam must declare exactly one startmap targeting d2_lostcoast")
     cfg_lines = [ln.strip() for ln in cfg.splitlines() if ln.strip() and not ln.strip().startswith("#")]
     if menu:
         # "map d2_lostcoast" must not appear as a token line; startmap contains "map ".
@@ -392,10 +431,10 @@ try:
     else:
         if "gccapfacessmoke" not in cfg:
             raise SystemExit("gamecube.cfg missing gccapfacessmoke")
-    if (vtd / "cf_d2_lostcoast.gcp").read_bytes()[:4] != b"GCcf":
-        raise SystemExit("bad CapFaces magic")
-    if (vtd / "wt_d2_lostcoast.gct").read_bytes()[:4] != b"GCWT":
-        raise SystemExit("bad GCWT magic")
+    for name, magic in (("cf_d2_lostcoast.gcp", b"GCcf"), ("wt_d2_lostcoast.gct", b"GCWT")):
+        with (vtd / name).open("rb") as pack:
+            if pack.read(len(magic)) != magic:
+                raise SystemExit(f"bad pack magic: {name}")
     src = (vtd / "SOURCE.txt").read_text()
     if "Lost Coast" not in src:
         raise SystemExit("gc_menu SOURCE.txt is not Lost Coast retail title bake")

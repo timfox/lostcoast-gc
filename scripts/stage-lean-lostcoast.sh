@@ -332,7 +332,7 @@ if [[ -n "$HL1_VALVE" ]]; then
 		mkdir -p "$STAGE/sprites"
 		cp -f "$HL1_VALVE/sprites/hud.txt" "$STAGE/sprites/hud.txt"
 		hud_n=0
-		for f in "$HL1_VALVE"/sprites/640hud*.spr "$HL1_VALVE"/sprites/crosshairs.spr; do
+		for f in "$HL1_VALVE"/sprites/640hud*.spr "$HL1_VALVE"/sprites/crosshairs.spr "$HL1_VALVE"/sprites/640_pain.spr; do
 			[[ -f "$f" ]] || continue
 			cp -f "$f" "$STAGE/sprites/"
 			hud_n=$((hud_n + 1))

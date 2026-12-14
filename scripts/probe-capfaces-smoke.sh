@@ -131,6 +131,17 @@ if grep -Eq 'probe tas begin' "$LOGDIR/dolphin.log" 2>/dev/null \
 	REPLAY_NOTE="NOTE: replay loaded but no pad segment ran (client never finished sign-on); replay not exercised"
 fi
 
+# A replay that begins but never completes, or whose look sticks leave the
+# camera where it started, is not proof the pad path works.
+if grep -Eq 'probe tas frame=' "$LOGDIR/dolphin.log" 2>/dev/null; then
+	if ! grep -Eq 'probe tas complete' "$LOGDIR/dolphin.log" 2>/dev/null; then
+		REPLAY_NOTE="NOTE: replay started but did not complete in this run"
+	elif grep -Eq 'probe tas look axes yaw=-?[1-9]' "$LOGDIR/dolphin.log" 2>/dev/null \
+		&& [[ "$(grep -Eo 'probe tas look axes .* view=[-0-9.,]+' "$LOGDIR/dolphin.log" | sed 's/.*view=//' | sort -u | wc -l)" -lt 2 ]]; then
+		REPLAY_NOTE="NOTE: replay look sticks were nonzero but the view never changed"
+	fi
+fi
+
 {
 	echo "# CapFaces smoke $STAMP"
 	echo "iso=$ISO"
