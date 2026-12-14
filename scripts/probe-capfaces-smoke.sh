@@ -117,6 +117,14 @@ if grep -Eiq 'FATAL: Cannot initialize game data path|MISSING GAME DATA|boot fat
 	PASS=0
 fi
 
+# A disc that asks for a replay but never reaches the point where the engine
+# loads it (the fixed-eye smoke boot does not) proves nothing about the replay.
+REPLAY_NOTE=""
+if grep -Eq 'disc boot override tas ' "$LOGDIR/dolphin.log" 2>/dev/null \
+	&& ! grep -Eq 'probe tas begin|TAS load failed path=' "$LOGDIR/dolphin.log" 2>/dev/null; then
+	REPLAY_NOTE="NOTE: replay requested by the disc but never loaded in this run; replay not exercised"
+fi
+
 {
 	echo "# CapFaces smoke $STAMP"
 	echo "iso=$ISO"
@@ -135,6 +143,7 @@ fi
 } | tee "$LOGDIR/summary.txt"
 
 if (( PASS )); then
+	[[ -z "$REPLAY_NOTE" ]] || echo "$REPLAY_NOTE"
 	echo "CAPFACES_SMOKE: PASS"
 	exit 0
 fi
