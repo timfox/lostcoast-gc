@@ -3,6 +3,11 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+
+# Keep a relative replay path anchored to the caller while packaging changes directories.
+if [[ -n "${LCGC_TAS:-}" && "$LCGC_TAS" != /* ]]; then
+	LCGC_TAS="$PWD/$LCGC_TAS"
+fi
 # shellcheck disable=SC1091
 source "$SCRIPT_DIR/env.sh"
 
