@@ -70,6 +70,12 @@ if [[ "${LCGC_STUDIO_NPCS:-1}" == "1" ]]; then
 		--lostcoast "$LCGC_CONTENT_LOSTCOAST" \
 		--hl2 "$LCGC_CONTENT_HL2" \
 		--out "$BAKE/studio"
+	# The soldiers' muzzle flashes, HL2's own, as the engine's temp entity
+	# sprites (cl_tent.c R_MuzzleFlash)
+	python3 "$LCGC_ROOT/tools/bake_lostcoast_sprites.py" \
+		--lostcoast "$LCGC_CONTENT_LOSTCOAST" \
+		--hl2 "$LCGC_CONTENT_HL2" \
+		--out "$BAKE/studio"
 else
 	rm -rf "$BAKE/studio"
 fi

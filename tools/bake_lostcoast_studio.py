@@ -1056,6 +1056,7 @@ def convert(vpks, name: str, lod: int, tex_max: int, out_dir: Path, flip: bool, 
 
 	actor = name in ACTOR_LODS
 	extras = []
+	attachments = []  # (name, bone, (x, y, z) in the bone's space): GoldSrc attachments
 	equip_mats = {}  # materials of what he carries -> batch flag: the game can take it out of his hand
 	for eq, attach, flag in (EQUIPMENT.get(name, []) + HELD.get(name, [])) if actor else []:
 			emdl, evvd, evtx = (read_first(vpks, eq + x) for x in (".mdl", ".vvd", ".dx90.vtx"))
@@ -1094,6 +1095,22 @@ def convert(vpks, name: str, lod: int, tex_max: int, out_dir: Path, flip: bool, 
 				p2b = esrc.bones[mb].pose_to_bone
 				epos = [ss.mat34_xform(p2b, p) for p in epos]
 				enrm = [ss.mat34_rotate(p2b, n) for n in enrm]
+				# The weapon's "muzzle" attachment, carried onto that bone: the
+				# game fires from it and puts the muzzle flash there.
+				na_e, ai_e = struct.unpack_from("<ii", emdl, 240)
+				for k in range(na_e):
+					o = ai_e + k * 92
+					if _cstr(emdl, o + struct.unpack_from("<i", emdl, o)[0]).lower() != "muzzle":
+						continue
+					abone = struct.unpack_from("<i", emdl, o + 8)[0]
+					m12 = struct.unpack_from("<12f", emdl, o + 12)
+					local = (m12[3], m12[7], m12[11])
+					pb = esrc.bones[abone].pose_to_bone  # model -> bone: invert it
+					r = [[pb[i][j] for j in range(3)] for i in range(3)]
+					t = [pb[i][3] for i in range(3)]
+					d = [local[i] - t[i] for i in range(3)]
+					model_pt = tuple(sum(r[i][j] * d[i] for i in range(3)) for j in range(3))
+					attachments.append(("muzzle", bmap[mb], tuple(ss.mat34_xform(p2b, model_pt))))
 				bmap = [bmap[mb]] * len(esrc.bones)
 			else:
 				continue
@@ -1352,6 +1369,9 @@ def convert(vpks, name: str, lod: int, tex_max: int, out_dir: Path, flip: bool, 
 		0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	)
 
+	attachindex = here()
+	for aname, abone, aorg in attachments:
+		buf += struct.pack("<32sii3f9f", aname.encode()[:31], 0, abone, *aorg, 1, 0, 0, 0, 1, 0, 0, 0, 1)
 	align()
 	eye = src.eye
 	hdr = struct.pack(
@@ -1361,7 +1381,7 @@ def convert(vpks, name: str, lod: int, tex_max: int, out_dir: Path, flip: bool, 
 		len(bones), boneindex, len(look), bonecontrollerindex, 1, hitboxindex,
 		len(seq_out), seqindex, 1, seqgroupindex,
 		0, 0, 0, 0, 0, 0,
-		1, bodypartindex, 0, 0, 0, 0, 0, 0, 0, 0,
+		1, bodypartindex, len(attachments), attachindex, 0, 0, 0, 0, 0, 0,
 	)
 	buf[0:244] = hdr
 	out = out_dir / "models" / "lc" / f"{name}.mdl"
@@ -1371,6 +1391,7 @@ def convert(vpks, name: str, lod: int, tex_max: int, out_dir: Path, flip: bool, 
 	print(
 		f"  {name}: {len(buf)//1024} KB + skins {len(tbuf)//1024} KB bones={len(bones)} verts={len(verts)} "
 		f"tris={ntris_total} strips={nstrips_total} lod={used_lod} seqs={[s[0] for s in seq_out]}"
+		+ (f" attachments={[(a[0], bones[a[1]].name, tuple(round(x, 1) for x in a[2])) for a in attachments]}" if attachments else "")
 	)
 	return out
 
