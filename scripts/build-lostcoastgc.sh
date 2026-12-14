@@ -297,7 +297,7 @@ if [[ -d "$LCGC_CACHE/bake/studio/models/lc" ]]; then
 	cp -f "$LCGC_CACHE/bake/studio/models/lc/"*.gcf "$NEST/lostcoast/gc_studio/" 2>/dev/null || true
 	# What the characters do (bake_lostcoast_actors.py): scene scripts, the
 	# AI node graph and their voice lines.
-	for d in scripts sound; do
+	for d in scripts sound sprites; do
 		[[ -d "$LCGC_CACHE/bake/studio/$d" ]] && cp -a "$LCGC_CACHE/bake/studio/$d" "$NEST/lostcoast/"
 	done
 	echo "  + studio NPC models: $(ls "$NEST/lostcoast/models/lc" | tr '\n' ' ')"
