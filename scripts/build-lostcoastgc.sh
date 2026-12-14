@@ -228,9 +228,15 @@ done
 # the player with nobody at the controls.
 if [[ -n "${LCGC_TAS:-}" && -f "${LCGC_TAS}" ]]; then
 	mkdir -p "$NEST/lostcoast/tas"
-	cp -a "$LCGC_TAS" "$NEST/lostcoast/tas/"
-	echo "tas $(basename "${LCGC_TAS%.tas}")" >> "$NEST/lostcoast/gamecube.cfg"
-	echo "  + gamecube.cfg: tas $(basename "${LCGC_TAS%.tas}")"
+	replay_name="${LCGC_TAS##*/}"
+	replay_name="${replay_name%.tas}"
+	# Disc boot reads one line and stores the replay name in a 32-byte buffer.
+	if ! (export LC_ALL=C; [[ "$replay_name" =~ ^[a-zA-Z0-9_-][a-zA-Z0-9_\ -]{0,30}$ ]]); then
+		replay_name=replay
+	fi
+	cp -L -- "$LCGC_TAS" "$NEST/lostcoast/tas/$replay_name.tas"
+	echo "tas $replay_name" >> "$NEST/lostcoast/gamecube.cfg"
+	echo "  + gamecube.cfg: tas $replay_name"
 fi
 # Ensure nest liblist carries startmap for menu New Game.
 if [[ -f "$NEST/lostcoast/liblist.gam" ]] && ! grep -q '^startmap' "$NEST/lostcoast/liblist.gam"; then
