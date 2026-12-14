@@ -12,8 +12,8 @@ ISO="${1:-$LCGC_ISO}"
 DOLPHIN_USER="${LCGC_DOLPHIN_USER:-$HOME/.local/share/lostcoast-gc/dolphin}"
 NOTE_DIR="$LCGC_NOTES"
 STAMP="$(date +%Y%m%d-%H%M%S)"
-LOGDIR="$NOTE_DIR/dolphin-probe-$STAMP"
-mkdir -p "$DOLPHIN_USER" "$LOGDIR" "$LCGC_SHOTS"
+mkdir -p "$DOLPHIN_USER" "$NOTE_DIR" "$LCGC_SHOTS"
+LOGDIR="$(mktemp -d "$NOTE_DIR/dolphin-probe-$STAMP.XXXXXX")"
 
 lcgc_pkill_own_dolphin "$DOLPHIN_USER"
 
@@ -59,6 +59,7 @@ else
 fi
 echo "==> Dolphin CapFaces smoke ($TIMEOUT s) bin=$(basename "$DOLPHIN_BIN") user=$DOLPHIN_USER ${BATCH_ARGS[*]}"
 : > "$DOLPHIN_USER/Logs/dolphin.log"
+touch "$LOGDIR/probe-start"
 set +e
 timeout --signal=KILL "$TIMEOUT" "$DOLPHIN_BIN" -u "$DOLPHIN_USER" "${BATCH_ARGS[@]}" -e "$ISO" \
 	>"$LOGDIR/stdout.log" 2>"$LOGDIR/stderr.log"
@@ -84,7 +85,7 @@ if [[ -f "$DOLPHIN_USER/Config/GFX.ini" ]]; then
 fi
 for dir in "${DUMP_DIRS[@]}"; do
 	[[ -d "$dir" ]] || continue
-	find "$dir" -type f \( -name '*.png' -o -name '*.jpg' -o -name '*.bmp' -o -name '*.avif' -o -name '*.tga' \) \
+	find "$dir" -type f -newer "$LOGDIR/probe-start" \( -name '*.png' -o -name '*.jpg' -o -name '*.bmp' -o -name '*.avif' -o -name '*.tga' \) \
 		-printf '%T@ %p\n' 2>/dev/null \
 		| sort -nr | head -40 | while read -r _ p; do
 			cp -f "$p" "$LCGC_SHOTS/" 2>/dev/null || true
@@ -100,12 +101,18 @@ if grep -Eiq 'CapFaces pack loaded.*faces=[1-9]|CapFaces pack loaded faces=[1-9]
 	"$LOGDIR/dolphin.log" "$LOGDIR/stderr.log" "$LOGDIR/stdout.log" 2>/dev/null; then
 	PASS=1
 fi
-if grep -Eiq 'newgame frame 2 HUD done|frame heartbeat ' \
+if grep -Eiq 'newgame frame 2 HUD done|frame heartbeat .*world_ready=1([[:space:]]|$)' \
 	"$LOGDIR/dolphin.log" "$LOGDIR/stderr.log" "$LOGDIR/stdout.log" 2>/dev/null; then
 	PASS=1
 fi
+# A successful guest marker can precede an emulator crash. The probe
+# normally ends when timeout kills Dolphin (137 or 124).
+case "$RC" in
+	0|124|137) ;;
+	*) echo "error: Dolphin exited with status $RC" >&2; PASS=0 ;;
+esac
 # Hard fail markers override.
-if grep -Eiq 'FATAL: Cannot initialize game data path|MISSING GAME DATA|boot fatal|CapFaces pack reject|CapFaces pack open miss' \
+if grep -Eiq 'FATAL: Cannot initialize game data path|MISSING GAME DATA|boot fatal|Xash3D GameCube: PANIC exception [0-9]+|Exception [(](DSI|ISI|Program)[)] occurred|CapFaces pack reject|CapFaces pack open miss|Xash3D GameCube: TAS load failed path=' \
 	"$LOGDIR/dolphin.log" "$LOGDIR/stderr.log" "$LOGDIR/stdout.log" 2>/dev/null; then
 	PASS=0
 fi
@@ -116,8 +123,15 @@ fi
 	echo "rc=$RC pass=$PASS"
 	echo "logdir=$LOGDIR"
 	echo "dolphin=$DOLPHIN_BIN"
-	grep -Eih 'CapFaces|gcmap|MAP_READY|SOUNDSCAPE|soundscape|audio telemetry|world texture pack|gamecube.cfg|gamedir|fatal|DSI|gccapfacessmoke|linked gamedir|base path|DVD boot' \
-		"$LOGDIR/dolphin.log" "$LOGDIR/stderr.log" 2>/dev/null | tail -80 || true
+	for stream in dolphin.log stderr.log stdout.log; do
+		heartbeat="$(grep -i 'frame heartbeat ' "$LOGDIR/$stream" | tail -1 || true)"
+		if [[ -n "$heartbeat" ]]; then
+			echo "last_heartbeat=$heartbeat"
+			break
+		fi
+	done
+	grep -Eih 'CapFaces|gcmap|MAP_READY|SOUNDSCAPE|soundscape|audio telemetry|world texture pack|gamecube.cfg|gamedir|fatal|Exception [(]|DSI|gccapfacessmoke|linked gamedir|TAS load failed path=|base path|DVD boot|Xash3D GameCube: PANIC exception' \
+		"$LOGDIR/dolphin.log" "$LOGDIR/stderr.log" "$LOGDIR/stdout.log" 2>/dev/null | tail -80 || true
 } | tee "$LOGDIR/summary.txt"
 
 if (( PASS )); then
