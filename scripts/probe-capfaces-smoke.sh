@@ -124,6 +124,12 @@ if grep -Eq 'disc boot override tas ' "$LOGDIR/dolphin.log" 2>/dev/null \
 	&& ! grep -Eq 'probe tas begin|TAS load failed path=' "$LOGDIR/dolphin.log" 2>/dev/null; then
 	REPLAY_NOTE="NOTE: replay requested by the disc but never loaded in this run; replay not exercised"
 fi
+# Loaded is not the same as played: the pad poll waits for the client to finish
+# sign-on, and the fixed-eye boot stops at signon=2.
+if grep -Eq 'probe tas begin' "$LOGDIR/dolphin.log" 2>/dev/null \
+	&& ! grep -Eq 'probe tas frame=' "$LOGDIR/dolphin.log" 2>/dev/null; then
+	REPLAY_NOTE="NOTE: replay loaded but no pad segment ran (client never finished sign-on); replay not exercised"
+fi
 
 {
 	echo "# CapFaces smoke $STAMP"
