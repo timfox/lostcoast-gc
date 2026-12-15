@@ -117,8 +117,20 @@ if (( ! ISO_ONLY )); then
 		./waf distclean || true
 		rm -rf build
 	fi
-	XASH3D_GC_SKIP_DISC_BUILD=1 \
-	HLSDK_GAMECUBE_GAMEDIR=lostcoast \
+	# The engine build finds its root with git. A linked worktree whose main
+	# repository is on an unmounted drive still has all its sources, so give
+	# that one command a throwaway git directory instead of failing.
+	GIT_FALLBACK=()
+	if ! git rev-parse --show-toplevel >/dev/null 2>&1; then
+		git_tmp="$(mktemp -d)"
+		trap 'rm -rf "$git_tmp"' EXIT
+		git init -q "$git_tmp"
+		GIT_FALLBACK=(GIT_DIR="$git_tmp/.git" GIT_WORK_TREE="$PWD")
+		echo "WARNING: git metadata for $LCGC_ENGINE is unreachable; building its files as they are" >&2
+	fi
+	env "${GIT_FALLBACK[@]}" \
+		XASH3D_GC_SKIP_DISC_BUILD=1 \
+		HLSDK_GAMECUBE_GAMEDIR=lostcoast \
 		bash scripts/build-gamecube.sh --game-profile=lostcoast
 
 	[[ -f "$ENGINE_DOL" ]] || { echo "error: expected $ENGINE_DOL" >&2; exit 1; }
