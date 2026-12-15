@@ -139,6 +139,9 @@ if grep -Eq 'probe tas frame=' "$LOGDIR/dolphin.log" 2>/dev/null; then
 	elif grep -Eq 'probe tas look axes yaw=-?[1-9]' "$LOGDIR/dolphin.log" 2>/dev/null \
 		&& [[ "$(grep -Eo 'probe tas look axes .* view=[-0-9.,]+' "$LOGDIR/dolphin.log" | sed 's/.*view=//' | sort -u | wc -l)" -lt 2 ]]; then
 		REPLAY_NOTE="NOTE: replay look sticks were nonzero but the view never changed"
+	elif grep -Eq 'probe tas walk offset=-?[1-9]' "$LOGDIR/dolphin.log" 2>/dev/null \
+		&& [[ "$(grep -Eo 'probe tas walk offset=.* eye=[-0-9,]+' "$LOGDIR/dolphin.log" | sed 's/.*eye=//' | sort -u | wc -l)" -lt 2 ]]; then
+		REPLAY_NOTE="NOTE: replay walk offset was nonzero but the eye never moved"
 	fi
 fi
 
