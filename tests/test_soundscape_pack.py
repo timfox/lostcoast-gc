@@ -43,7 +43,13 @@ class SoundscapePackTests(unittest.TestCase):
         blob = wave_b + name_b
         got = struct.unpack_from(">I", blob, n_wave * 12 + skip)[0]
         self.assertEqual(got, 0xCEEF0E80)
-        self.assertEqual(len(name_b), 4)
+        self.assertEqual(len(name_b), 4 * len(GAME_SOUNDS))
+
+    def test_flashlight_click_is_named(self):
+        _wave_b, name_b = sound_tables([(0, 100)] * len(GAME_SOUNDS), list(GAME_SOUNDS))
+        got = struct.unpack(f">{len(GAME_SOUNDS)}I", name_b)
+        # the hash the engine logged when the click was missing
+        self.assertIn(0x16FCB695, got)
 
 
 if __name__ == "__main__":

@@ -49,8 +49,9 @@ from vpk import open_vpk_roots, read_first  # noqa: E402
 RATE = 22050
 # Paths the game code emits on a weapon channel (lostcoast_npcs.cpp).
 # Weapon_SMG1.NPC_Single is the Combine soldier's shot. They occupy the
-# last slots of the wave table so the engine can find them by hash.
-GAME_SOUNDS = ("weapons/smg1/npc_smg1_fire1.wav",)
+# items/flashlight1.wav is the click for both flashlight on and off. They occupy
+# the last slots of the wave table so the engine can find them by hash.
+GAME_SOUNDS = ("weapons/smg1/npc_smg1_fire1.wav", "items/flashlight1.wav")
 # The loader refuses a pack past these (soundscape_gamecube.c).
 ENGINE_MAX_ENTS, ENGINE_MAX_RULES = 8, 48
 ENGINE_MAX_WAVES, ENGINE_MAX_REFS, ENGINE_MAX_NAMED = 48, 256, 8
@@ -294,7 +295,7 @@ def main() -> None:
 	print(f"  wrote {path} ({path.stat().st_size} bytes): {len(ent_recs)} entities, {len(rules)} rules, "
 		f"{len(wave_recs)} waves ({len(named)} game sounds), {secs:.0f} s at {RATE} Hz, tables {head_len} bytes")
 	if missing:
-		raise SystemExit(f"soundscape pack is missing {missing} game sound(s); the soldiers' shots would be silent")
+		raise SystemExit(f"soundscape pack is missing {missing} game sound(s); they would be silent in game")
 
 
 if __name__ == "__main__":
