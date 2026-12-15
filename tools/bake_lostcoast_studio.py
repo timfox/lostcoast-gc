@@ -69,6 +69,16 @@ MODELS = {
 			("shoot", "shootSMG1s", None),
 			("flinch", "flinchsmall", None),
 			("dead", "deathpose_back", None),
+			# changing his SMG's clip, crouched or standing where he is
+			("reload", "reload", None),
+			# the cliff path's two scripted rappels (scripted_sequence
+			# m_iszPlay); their descent is the sequence's own movement
+			# (seq_movement), the entity follows it
+			("rappel_a", "Rappel_a", None),
+			("rappel_f", "Rappel_f", None),
+			# hanging on the rope of a maker's waitingtorappel soldier
+			# (CAI_RappelBehavior: ACT_RAPPEL_LOOP)
+			("rappelloop", "rappelloop", None),
 		],
 	),
 	"combine_super_soldier": (
@@ -1567,7 +1577,76 @@ def _fisherman_keys(src_bsp: Path, ents: list[dict], by_name: dict, name: str, a
 	return keys
 
 
-def npc_spawns(src_bsp: Path, have: set[str]) -> list[dict]:
+_SEQ_MOVES: dict[str, str] = {}
+
+
+def seq_movement(vpks, anim_mdl: str, label: str) -> str | None:
+	"""A sequence's extracted motion (mstudiomovement_t, one piece): what
+	Source moves and turns the entity by while it plays.
+
+	"endframe numframes fps v0 v1 yaw x y z": the piece runs to endframe at
+	speeds v0 -> v1 and ends at (x, y, z) in the sequence's own frame,
+	turned by yaw degrees.
+	"""
+	d = read_first(vpks, anim_mdl + ".mdl")
+	if not d:
+		return None
+	numanims, animindex = struct.unpack_from("<ii", d, 180)
+	numseq, seqindex = struct.unpack_from("<ii", d, 188)
+	for i in range(numseq):
+		o = seqindex + i * 212
+		lab = struct.unpack_from("<i", d, o + 4)[0]
+		if _cstr(d, o + lab).lower() != label.lower():
+			continue
+		animindexindex = struct.unpack_from("<i", d, o + 60)[0]
+		ai = struct.unpack_from("<h", d, o + animindexindex)[0]
+		a = animindex + ai * 100
+		_b, _n, fps, _fl, nframes, nmov, movidx = struct.unpack_from("<iifiiii", d, a)
+		if nmov < 1:
+			return None
+		m = a + movidx + (nmov - 1) * 44
+		ef, _mf, v0, v1, ang = struct.unpack_from("<iifff", d, a + movidx)
+		ef = struct.unpack_from("<i", d, m)[0]
+		px, py, pz = struct.unpack_from("<3f", d, m + 32)
+		return f"{ef} {nframes} {fps:g} {v0:.1f} {v1:.1f} {ang:.1f} {px:.1f} {py:.1f} {pz:.1f}"
+	return None
+
+
+def _rappel_key(pt: dict, names: list[str], by_name: dict, vpks) -> str | None:
+	"""lc_rappel of a point_template whose soldier a scripted_sequence lowers
+	down a rope: "soldier seq x y z yaw moveto delay ss <movement>".
+
+	The template's OnEntitySpawned sends the sequence MoveToPosition and,
+	a moment later, BeginSequence (its delay); m_fMoveTo 4 puts him there
+	at once, 2 runs him there.
+	"""
+	if vpks is None:
+		return None
+	soldiers = {tn for tn in names for x in by_name.get(tn, []) if x.get("classname") == "npc_combine_s"}
+	delays = {}
+	for k, v in pt.get("__outputs", []):
+		p = [x.strip() for x in v.split(",")]
+		if k.lower() == "onentityspawned" and len(p) > 3 and p[1].lower() == "beginsequence":
+			delays[p[0].lower()] = float(p[3] or 0)
+	specs = []
+	for ssname, ents_ in by_name.items():
+		for ss in ents_:
+			if ss.get("classname") != "scripted_sequence" or ss.get("m_iszEntity", "").lower() not in soldiers:
+				continue
+			play = ss.get("m_iszPlay", "").lower()
+			if not play.startswith("rappel_") or ssname not in delays:
+				continue
+			mv = seq_movement(vpks, "models/combine_soldier_anims", play)
+			if not mv:
+				continue
+			o = _parse3(ss.get("origin", "0 0 0"))
+			yaw = _parse3(ss.get("angles", "0 0 0"))[1]
+			specs.append(f"{ss['m_iszEntity'].lower()} {play} {o[0]:g} {o[1]:g} {o[2]:g} {yaw:g} "
+				f"{ss.get('m_fMoveTo', '1')} {delays[ssname]:g} {ssname} {mv}")
+	return ";".join(sorted(specs)) or None
+
+
+def npc_spawns(src_bsp: Path, have: set[str], vpks=None) -> list[dict]:
 	"""Where the map puts its characters when the level starts.
 
 	Template NPCs (named by an npc_template_maker or a point_template) do not
@@ -1688,9 +1767,10 @@ def npc_spawns(src_bsp: Path, have: set[str]) -> list[dict]:
 					o = _parse3(tgt.get("origin", "0 0 0"))
 					spawn += f" {o[0]:g} {o[1]:g} {o[2]:g} {e.get('FieldOfView', '0.9')} {e.get('LookTime', '0.5')} {e.get('Timeout', '0')}"
 				names = [tv.lower() for tk, tv in pt.items() if tk.lower().startswith("template") and tv]
-				# (rappelling squads come down their ropes on a scripted
-				# sequence: not yet, they would stand in the air)
-				if any(x.get("classname") in ("move_rope", "scripted_sequence") for tn in names for x in by_name.get(tn, [])):
+				# Rappelling squads come down their ropes on a scripted
+				# sequence (Rappel_a / Rappel_f); other rope templates wait.
+				rappel = _rappel_key(pt, names, by_name, vpks)
+				if not rappel and any(x.get("classname") in ("move_rope", "scripted_sequence") for tn in names for x in by_name.get(tn, [])):
 					continue
 				# (a template two triggers spawn: the first one in the map)
 				if pt.get("targetname", "").lower() in squads_done:
@@ -1709,11 +1789,89 @@ def npc_spawns(src_bsp: Path, have: set[str]) -> list[dict]:
 							continue
 						model = lc
 						o = _parse3(t.get("origin", "0 0 0"))
-						sols.append(f"{o[0]:g} {o[1]:g} {o[2]:g} {_parse3(t.get('angles', '0 0 0'))[1]:g}")
+						sols.append(f"{o[0]:g} {o[1]:g} {o[2]:g} {_parse3(t.get('angles', '0 0 0'))[1]:g} "
+							f"{t.get('targetname', '-').lower() or '-'}")
 				if sols:
-					out.append({"model": model, "origin": sols[0].rsplit(" ", 1)[0], "angles": "0 0 0",
-						"seq": "idle", "classname": "monster_lc_squad",
-						"keys": {"targetname": pt.get("targetname", ""), "lc_spawn": spawn, "lc_soldiers": ";".join(sols[:4])}})
+					keys = {"targetname": pt.get("targetname", "").lower(), "lc_spawn": spawn, "lc_soldiers": ";".join(sols[:4])}
+					if rappel:
+						keys["lc_rappel"] = rappel
+					out.append({"model": model, "origin": sols[0].rsplit(" ", 2)[0], "angles": "0 0 0",
+						"seq": "idle", "classname": "monster_lc_squad", "keys": keys})
+	# The other squads' templates: spawned through the map's own logic
+	# (a relay, a counter: lc_io runs it and sends ForceSpawn to the squad).
+	for pt in ents:
+		pname = pt.get("targetname", "").lower()
+		if pt.get("classname") != "point_template" or not pname or pname in squads_done:
+			continue
+		names = [tv.lower() for tk, tv in pt.items() if tk.lower().startswith("template") and tv]
+		if any(x.get("classname") in ("move_rope", "scripted_sequence") for tn in names for x in by_name.get(tn, [])):
+			continue
+		sols, model = [], None
+		for tn in names:
+			for t in by_name.get(tn, []):
+				if t.get("classname") != "npc_combine_s":
+					continue
+				lc = "combine_super_soldier" if "super" in t.get("model", "").lower() else "combine_soldier"
+				if lc not in have or (model and lc != model):
+					continue
+				model = lc
+				o = _parse3(t.get("origin", "0 0 0"))
+				sols.append(f"{o[0]:g} {o[1]:g} {o[2]:g} {_parse3(t.get('angles', '0 0 0'))[1]:g} "
+					f"{t.get('targetname', '-').lower() or '-'}")
+		if sols:
+			squads_done.add(pname)
+			out.append({"model": model, "origin": sols[0].rsplit(" ", 2)[0], "angles": "0 0 0",
+				"seq": "idle", "classname": "monster_lc_squad",
+				"keys": {"targetname": pname, "lc_soldiers": ";".join(sols[:4])}})
+	# npc_template_makers of soldiers (the door trap, the roof rappels, the
+	# elites): monster_lc_maker. Each destination: "group x y z yaw rename
+	# ord", ord the destination's place among the entities of its name that
+	# have outputs (lc_io keeps those, in map order), -1 for none. A maker
+	# gets its own group and every group a ChangeDestinationGroup sends it.
+	groups_of: dict[str, set[str]] = {}
+	for e in ents:
+		for _k, v in _outputs(e):
+			parts = [x.strip() for x in v.split(",")]
+			if len(parts) > 2 and parts[1].lower() == "changedestinationgroup" and parts[2]:
+				groups_of.setdefault(parts[0].lower(), set()).add(parts[2].lower())
+	def _dests(group: str) -> list[str]:
+		res, ordn = [], 0
+		for d in by_name.get(group, []):
+			if d.get("classname") != "info_npc_spawn_destination":
+				continue
+			o = _parse3(d.get("origin", "0 0 0"))
+			has_out = bool(_outputs(d))
+			res.append(f"{group} {o[0]:g} {o[1]:g} {o[2]:g} {_parse3(d.get('angles', '0 0 0'))[1]:g} "
+				f"{(d.get('RenameNPC') or '-').lower()} {ordn if has_out else -1}")
+			ordn += has_out
+		return res
+	for mk in ents:
+		if mk.get("classname") != "npc_template_maker":
+			continue
+		tname = mk.get("TemplateName", "").lower()
+		tpl = next((t for t in by_name.get(tname, []) if t.get("classname") == "npc_combine_s"), None)
+		if not tpl:
+			continue
+		lc = "combine_super_soldier" if "super" in tpl.get("model", "").lower() else "combine_soldier"
+		if lc not in have:
+			continue
+		mname = mk.get("targetname", "").lower()
+		own = (mk.get("DestinationGroup") or "").lower()
+		dests = []
+		for g in [own] + sorted(groups_of.get(mname, set()) - {own}):
+			if g:
+				dests += _dests(g)
+		keys = {"targetname": mname, "lc_template": tname,
+			"lc_squad": mname,
+			"lc_max": mk.get("MaxNPCCount", "1"), "lc_live": mk.get("MaxLiveChildren", "1"),
+			"lc_freq": mk.get("SpawnFrequency", "0"), "lc_on": "0" if mk.get("StartDisabled", "0") == "1" else "1",
+			"lc_group": own or "-", "lc_hide": "1" if mk.get("CriterionVisibility", "2") == "1" else "0",
+			"lc_waitrappel": tpl.get("waitingtorappel", "0"), "lc_dest": ";".join(dests)}
+		out.append({"model": lc, "origin": mk.get("origin", "0 0 0"), "angles": mk.get("angles", "0 0 0"),
+			"seq": "idle", "classname": "monster_lc_maker", "keys": keys})
+	# The map's entity I/O (bake_lostcoast_io.py), run by one director entity
+	out.append({"raw": {"classname": "lc_io", "origin": "0 0 0",
+		"lc_io": f"scripts/lc/{src_bsp.stem.lower()}.lcio"}})
 	# path_corner chains the characters follow, as GoldSrc path_corners
 	seen: set[str] = set()
 	for start in path_starts:
@@ -1854,7 +2012,7 @@ def main() -> int:
 		sorted(Path(args.lostcoast).glob("*_dir.vpk")) + sorted(Path(args.hl2).glob("*_dir.vpk"))
 	)
 	have = {n.strip() for n in args.models.split(",")}
-	spawns = npc_spawns(args.map, have) if args.map else []
+	spawns = npc_spawns(args.map, have, vpks) if args.map else []
 	light = None
 	if args.map and any(n in ACTOR_LODS for n in have):
 		from source_lightcache import LightCache, lighting_at
