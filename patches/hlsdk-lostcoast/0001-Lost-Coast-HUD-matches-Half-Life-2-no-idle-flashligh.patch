@@ -1,0 +1,60 @@
+From b252152e7361229f1281627950b52319c9035c56 Mon Sep 17 00:00:00 2001
+From: timfox <timfox@outlook.com>
+Date: Tue, 15 Dec 2026 14:39:09 -0800
+Subject: [PATCH] Lost Coast HUD matches Half-Life 2: no idle flashlight icon,
+ no armor readout at 0
+
+---
+ cl_dll/battery.cpp    | 4 ++++
+ cl_dll/flashlight.cpp | 4 ++++
+ cl_dll/health.cpp     | 4 +++-
+ 3 files changed, 11 insertions(+), 1 deletion(-)
+
+diff --git a/cl_dll/battery.cpp b/cl_dll/battery.cpp
+index 270c03be..c12f70db 100644
+--- a/cl_dll/battery.cpp
++++ b/cl_dll/battery.cpp
+@@ -79,6 +79,10 @@ int CHudBattery::Draw( float flTime )
+ 	if( gHUD.m_iHideHUDDisplay & HIDEHUD_HEALTH )
+ 		return 1;
+ 
++	// Half-Life 2 hides the suit readout until there is armor to show
++	if( m_iBat <= 0 && !strcmp( gEngfuncs.pfnGetGameDirectory(), "lostcoast" ) )
++		return 1;
++
+ 	int r, g, b, x, y, a;
+ 	wrect_t rc;
+ 
+diff --git a/cl_dll/flashlight.cpp b/cl_dll/flashlight.cpp
+index bdcb1e23..30c7f589 100644
+--- a/cl_dll/flashlight.cpp
++++ b/cl_dll/flashlight.cpp
+@@ -127,6 +127,10 @@ int CHudFlashlight::Draw( float flTime )
+ 		return 1;
+ #endif // MOBILE_HACKS
+ 
++	// Half-Life 2 has no idle flashlight icon: show it only while lit or recharging
++	if( !m_fOn && m_iBat >= 100 && !strcmp( gEngfuncs.pfnGetGameDirectory(), "lostcoast" ) )
++		return 1;
++
+ 	if( m_fOn )
+ 		a = 225;
+ 	else
+diff --git a/cl_dll/health.cpp b/cl_dll/health.cpp
+index 57a9905b..29e5ed48 100644
+--- a/cl_dll/health.cpp
++++ b/cl_dll/health.cpp
+@@ -243,7 +243,9 @@ int CHudHealth::Draw( float flTime )
+ #else // MOBILE_HACKS
+ 		UnpackRGB( r, g, b, RGB_YELLOWISH );
+ #endif // MOBILE_HACKS
+-		FillRGBA( x, y + gHUD.m_iHudNumbersYOffset, iWidth, iHeight, r, g, b, a );
++		// no health/armor divider in Half-Life 2
++		if( strcmp( gEngfuncs.pfnGetGameDirectory(), "lostcoast" ) )
++			FillRGBA( x, y + gHUD.m_iHudNumbersYOffset, iWidth, iHeight, r, g, b, a );
+ 	}
+ 
+ 	DrawDamage( flTime );
+-- 
+2.53.0
+
