@@ -64,6 +64,21 @@ MODELS = {
 			("crouchidle", "CrouchIdle", None),
 			("walk", "Walk_all", "walk"),
 			("run", "RunALL", "run"),
+			# the fight: a standing SMG burst, a hit, and where he lies
+			# (Source drops a ragdoll; deathpose_back is its rest pose)
+			("shoot", "shootSMG1s", None),
+			("flinch", "flinchsmall", None),
+			("dead", "deathpose_back", None),
+			# changing his SMG's clip, crouched or standing where he is
+			("reload", "reload", None),
+			# the cliff path's two scripted rappels (scripted_sequence
+			# m_iszPlay); their descent is the sequence's own movement
+			# (seq_movement), the entity follows it
+			("rappel_a", "Rappel_a", None),
+			("rappel_f", "Rappel_f", None),
+			# hanging on the rope of a maker's waitingtorappel soldier
+			# (CAI_RappelBehavior: ACT_RAPPEL_LOOP)
+			("rappelloop", "rappelloop", None),
 		],
 	),
 	"combine_super_soldier": (
@@ -97,7 +112,11 @@ MODELS = {
 # NPC weapons (additionalequipment) whose world model's root bone is one of
 # the character's own bones: Source bone-merges them, so they bake straight
 # into the character's actor mesh on that bone (one draw, no extra entity).
-EQUIPMENT = {"fisherman": [("models/lostcoast/fisherman/harpoon", None, 0x08)]}
+EQUIPMENT = {"fisherman": [("models/lostcoast/fisherman/harpoon", None, 0x08)],
+	# additionalequipment: 18 of the map's 23 soldiers carry weapon_smg1
+	# (3 a shotgun, 2 the AR2, the elite's among them); one mesh a model.
+	"combine_soldier": [("models/weapons/w_smg1", None, 0x08)],
+	"combine_super_soldier": [("models/weapons/w_irifle", None, 0x08)]}
 # Props the map parents to one of the character's attachments and turns on
 # for a while (prop_dynamic keys on anim_attachment_RH, shown while he
 # unlocks the gate): baked the same way on the attachment's bone, drawn only
@@ -119,7 +138,7 @@ MAX_FPS = 15.0  # GC: sample animation at 15 Hz, r_studio interpolates frames
 # skeleton, sequences and skins; its mesh moves to <name>.gca. Flipper's
 # cost per triangle is small next to the CPU's per-bone work, so one fine
 # LOD serves every distance until the studio arena has room for a second.
-ACTOR_LODS = {"fisherman": (3,)}
+ACTOR_LODS = {"fisherman": (3,), "combine_soldier": (3,)}
 
 
 def _cstr(d: bytes, o: int) -> str:
@@ -1047,6 +1066,7 @@ def convert(vpks, name: str, lod: int, tex_max: int, out_dir: Path, flip: bool, 
 
 	actor = name in ACTOR_LODS
 	extras = []
+	attachments = []  # (name, bone, (x, y, z) in the bone's space): GoldSrc attachments
 	equip_mats = {}  # materials of what he carries -> batch flag: the game can take it out of his hand
 	for eq, attach, flag in (EQUIPMENT.get(name, []) + HELD.get(name, [])) if actor else []:
 			emdl, evvd, evtx = (read_first(vpks, eq + x) for x in (".mdl", ".vvd", ".dx90.vtx"))
@@ -1073,6 +1093,35 @@ def convert(vpks, name: str, lod: int, tex_max: int, out_dir: Path, flip: bool, 
 				bmap = [hit[0]] * len(esrc.bones)
 			elif emdl and evvd and evtx and bmap and bmap[0] >= 0:
 				etris, epos, enrm, euv, evb, _, _ids = lod_geometry(emdl, evvd, evtx, 0, esrc.bones)
+			elif emdl and evvd and evtx and any(b >= 0 for b in bmap):
+				# Bone-merged on the first bone both skeletons share (a
+				# soldier's SMG: its root "ValveBiped" and Weapon_bone are not
+				# his, its R_Hand is): the whole weapon rides that bone, placed
+				# as the weapon model's own bind pose has it.
+				mb = next(i for i, b in enumerate(bmap) if b >= 0)
+				ident = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]]
+				flat = [dataclasses.replace(b, pose_to_bone=ident) for b in esrc.bones]
+				etris, epos, enrm, euv, evb, _, _ids = lod_geometry(emdl, evvd, evtx, 0, flat)
+				p2b = esrc.bones[mb].pose_to_bone
+				epos = [ss.mat34_xform(p2b, p) for p in epos]
+				enrm = [ss.mat34_rotate(p2b, n) for n in enrm]
+				# The weapon's "muzzle" attachment, carried onto that bone: the
+				# game fires from it and puts the muzzle flash there.
+				na_e, ai_e = struct.unpack_from("<ii", emdl, 240)
+				for k in range(na_e):
+					o = ai_e + k * 92
+					if _cstr(emdl, o + struct.unpack_from("<i", emdl, o)[0]).lower() != "muzzle":
+						continue
+					abone = struct.unpack_from("<i", emdl, o + 8)[0]
+					m12 = struct.unpack_from("<12f", emdl, o + 12)
+					local = (m12[3], m12[7], m12[11])
+					pb = esrc.bones[abone].pose_to_bone  # model -> bone: invert it
+					r = [[pb[i][j] for j in range(3)] for i in range(3)]
+					t = [pb[i][3] for i in range(3)]
+					d = [local[i] - t[i] for i in range(3)]
+					model_pt = tuple(sum(r[i][j] * d[i] for i in range(3)) for j in range(3))
+					attachments.append(("muzzle", bmap[mb], tuple(ss.mat34_xform(p2b, model_pt))))
+				bmap = [bmap[mb]] * len(esrc.bones)
 			else:
 				continue
 			if True:
@@ -1087,7 +1136,10 @@ def convert(vpks, name: str, lod: int, tex_max: int, out_dir: Path, flip: bool, 
 					# A key ring is five units long: 32 texels a side is already
 					# finer than his coat, and the skins file has to load in one
 					# piece from a heap that had 16 KB less with the full sheet.
-					nw, nh = pow2_fit(img.width, img.height, 32 if attach else tex_max)
+					# (a soldier's SMG is a hand's width on screen: 64 texels.
+					# Each soldier skin texel is heap, and at 128 the SMG
+					# alone left the fisherman's voice no room to open.)
+					nw, nh = pow2_fit(img.width, img.height, 32 if attach else (64 if name.startswith("combine") else tex_max))
 					rgba = resize_rgba(img.rgba, img.width, img.height, nw, nh)
 					idx, pal = palettise(rgba, nw, nh, False)
 					new_tex = len(textures)
@@ -1327,6 +1379,9 @@ def convert(vpks, name: str, lod: int, tex_max: int, out_dir: Path, flip: bool, 
 		0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 	)
 
+	attachindex = here()
+	for aname, abone, aorg in attachments:
+		buf += struct.pack("<32sii3f9f", aname.encode()[:31], 0, abone, *aorg, 1, 0, 0, 0, 1, 0, 0, 0, 1)
 	align()
 	eye = src.eye
 	hdr = struct.pack(
@@ -1336,7 +1391,7 @@ def convert(vpks, name: str, lod: int, tex_max: int, out_dir: Path, flip: bool, 
 		len(bones), boneindex, len(look), bonecontrollerindex, 1, hitboxindex,
 		len(seq_out), seqindex, 1, seqgroupindex,
 		0, 0, 0, 0, 0, 0,
-		1, bodypartindex, 0, 0, 0, 0, 0, 0, 0, 0,
+		1, bodypartindex, len(attachments), attachindex, 0, 0, 0, 0, 0, 0,
 	)
 	buf[0:244] = hdr
 	out = out_dir / "models" / "lc" / f"{name}.mdl"
@@ -1346,6 +1401,7 @@ def convert(vpks, name: str, lod: int, tex_max: int, out_dir: Path, flip: bool, 
 	print(
 		f"  {name}: {len(buf)//1024} KB + skins {len(tbuf)//1024} KB bones={len(bones)} verts={len(verts)} "
 		f"tris={ntris_total} strips={nstrips_total} lod={used_lod} seqs={[s[0] for s in seq_out]}"
+		+ (f" attachments={[(a[0], bones[a[1]].name, tuple(round(x, 1) for x in a[2])) for a in attachments]}" if attachments else "")
 	)
 	return out
 
@@ -1486,12 +1542,111 @@ def _fisherman_keys(src_bsp: Path, ents: list[dict], by_name: dict, name: str, a
 								keys["lc_nag_trigger"] = " ".join(f"{x:g}" for x in nb)
 								keys["lc_nag_concept"] = sp["concept"]
 								keys["lc_nag_delay"] = f"{float(p2[3] or 0):g} {sp.get('delaymin', '15')} {sp.get('delaymax', '135')} {tg.get('wait', '1')}"
+	# Every other trigger that starts one of his scenes and nothing more
+	# (no scripted_sequence): his shouts up to the player on the cliff path
+	# (lcs_fisherman_cliffclimb01/02). A trigger_once is a box; a trigger_look
+	# also needs the player to look at its target. lc_cueN = "box scene" or
+	# "box scene x y z fov looktime timeout".
+	taken = {keys.get("lc_scene"), keys.get("lc_gate_scene")}
+	ncue = 0
+	for e in ents:
+		cls = e.get("classname")
+		if cls not in ("trigger_once", "trigger_look") or e.get("StartDisabled", "0") == "1":
+			continue
+		for _k, v in _outputs(e):
+			parts = [x.strip() for x in v.split(",")]
+			sc = his.get(parts[0].lower()) if len(parts) > 1 and parts[1].lower() == "start" else None
+			if not sc or any("beginsequence" in v2.lower() for _k2, v2 in _outputs(sc)):
+				continue
+			scene = "scripts/lc/" + Path(sc["SceneFile"].replace("\\", "/")).stem.lower() + ".txt"
+			bb = _brush_bounds(src_bsp, e)
+			if scene in taken or not bb or ncue >= 4:
+				continue
+			cue = " ".join(f"{x:g}" for x in bb) + " " + scene
+			if cls == "trigger_look":
+				tgt = (by_name.get(e.get("target", "").lower()) or [None])[0]
+				if not tgt:
+					continue
+				o = _parse3(tgt.get("origin", "0 0 0"))
+				cue += f" {o[0]:g} {o[1]:g} {o[2]:g} {e.get('FieldOfView', '0.9')} {e.get('LookTime', '0.5')} {e.get('Timeout', '0')}"
+			keys[f"lc_cue{ncue}"] = cue
+			taken.add(scene)
+			ncue += 1
 	keys["lc_nodes"] = f"scripts/lc/{src_bsp.stem.lower()}.lcng"
 	keys["lc_talker"] = "scripts/lc/fisherman_talker.txt"
 	return keys
 
 
-def npc_spawns(src_bsp: Path, have: set[str]) -> list[dict]:
+_SEQ_MOVES: dict[str, str] = {}
+
+
+def seq_movement(vpks, anim_mdl: str, label: str) -> str | None:
+	"""A sequence's extracted motion (mstudiomovement_t, one piece): what
+	Source moves and turns the entity by while it plays.
+
+	"endframe numframes fps v0 v1 yaw x y z": the piece runs to endframe at
+	speeds v0 -> v1 and ends at (x, y, z) in the sequence's own frame,
+	turned by yaw degrees.
+	"""
+	d = read_first(vpks, anim_mdl + ".mdl")
+	if not d:
+		return None
+	numanims, animindex = struct.unpack_from("<ii", d, 180)
+	numseq, seqindex = struct.unpack_from("<ii", d, 188)
+	for i in range(numseq):
+		o = seqindex + i * 212
+		lab = struct.unpack_from("<i", d, o + 4)[0]
+		if _cstr(d, o + lab).lower() != label.lower():
+			continue
+		animindexindex = struct.unpack_from("<i", d, o + 60)[0]
+		ai = struct.unpack_from("<h", d, o + animindexindex)[0]
+		a = animindex + ai * 100
+		_b, _n, fps, _fl, nframes, nmov, movidx = struct.unpack_from("<iifiiii", d, a)
+		if nmov < 1:
+			return None
+		m = a + movidx + (nmov - 1) * 44
+		ef, _mf, v0, v1, ang = struct.unpack_from("<iifff", d, a + movidx)
+		ef = struct.unpack_from("<i", d, m)[0]
+		px, py, pz = struct.unpack_from("<3f", d, m + 32)
+		return f"{ef} {nframes} {fps:g} {v0:.1f} {v1:.1f} {ang:.1f} {px:.1f} {py:.1f} {pz:.1f}"
+	return None
+
+
+def _rappel_key(pt: dict, names: list[str], by_name: dict, vpks) -> str | None:
+	"""lc_rappel of a point_template whose soldier a scripted_sequence lowers
+	down a rope: "soldier seq x y z yaw moveto delay ss <movement>".
+
+	The template's OnEntitySpawned sends the sequence MoveToPosition and,
+	a moment later, BeginSequence (its delay); m_fMoveTo 4 puts him there
+	at once, 2 runs him there.
+	"""
+	if vpks is None:
+		return None
+	soldiers = {tn for tn in names for x in by_name.get(tn, []) if x.get("classname") == "npc_combine_s"}
+	delays = {}
+	for k, v in pt.get("__outputs", []):
+		p = [x.strip() for x in v.split(",")]
+		if k.lower() == "onentityspawned" and len(p) > 3 and p[1].lower() == "beginsequence":
+			delays[p[0].lower()] = float(p[3] or 0)
+	specs = []
+	for ssname, ents_ in by_name.items():
+		for ss in ents_:
+			if ss.get("classname") != "scripted_sequence" or ss.get("m_iszEntity", "").lower() not in soldiers:
+				continue
+			play = ss.get("m_iszPlay", "").lower()
+			if not play.startswith("rappel_") or ssname not in delays:
+				continue
+			mv = seq_movement(vpks, "models/combine_soldier_anims", play)
+			if not mv:
+				continue
+			o = _parse3(ss.get("origin", "0 0 0"))
+			yaw = _parse3(ss.get("angles", "0 0 0"))[1]
+			specs.append(f"{ss['m_iszEntity'].lower()} {play} {o[0]:g} {o[1]:g} {o[2]:g} {yaw:g} "
+				f"{ss.get('m_fMoveTo', '1')} {delays[ssname]:g} {ssname} {mv}")
+	return ";".join(sorted(specs)) or None
+
+
+def npc_spawns(src_bsp: Path, have: set[str], vpks=None) -> list[dict]:
 	"""Where the map puts its characters when the level starts.
 
 	Template NPCs (named by an npc_template_maker or a point_template) do not
@@ -1584,6 +1739,139 @@ def npc_spawns(src_bsp: Path, have: set[str]) -> list[dict]:
 						sp["keys"] = {"target": parts[2]}
 						path_starts.append(parts[2])
 		out.append(sp)
+	# Soldier squads a point_template spawns when the player walks into a
+	# trigger_once or looks at a trigger_look's target (ForceSpawn): the
+	# cliff path's first squads. Each soldier stands hidden at his template
+	# spot until then (monster_lc_soldier): lc_spawn = "box" or
+	# "box x y z fov looktime timeout", as the fisherman's lc_cueN.
+	squads_done: set[str] = set()
+	for e in ents:
+		tcls = e.get("classname")
+		if tcls not in ("trigger_once", "trigger_look") or e.get("StartDisabled", "0") == "1":
+			continue
+		for _k, v in _outputs(e):
+			parts = [x.strip() for x in v.split(",")]
+			if len(parts) < 2 or parts[1].lower() != "forcespawn":
+				continue
+			for pt in by_name.get(parts[0].lower(), []):
+				if pt.get("classname") != "point_template":
+					continue
+				bb = _brush_bounds(src_bsp, e)
+				if not bb:
+					continue
+				spawn = " ".join(f"{x:g}" for x in bb)
+				if tcls == "trigger_look":
+					tgt = (by_name.get(e.get("target", "").lower()) or [None])[0]
+					if not tgt:
+						continue
+					o = _parse3(tgt.get("origin", "0 0 0"))
+					spawn += f" {o[0]:g} {o[1]:g} {o[2]:g} {e.get('FieldOfView', '0.9')} {e.get('LookTime', '0.5')} {e.get('Timeout', '0')}"
+				names = [tv.lower() for tk, tv in pt.items() if tk.lower().startswith("template") and tv]
+				# Rappelling squads come down their ropes on a scripted
+				# sequence (Rappel_a / Rappel_f); other rope templates wait.
+				rappel = _rappel_key(pt, names, by_name, vpks)
+				if not rappel and any(x.get("classname") in ("move_rope", "scripted_sequence") for tn in names for x in by_name.get(tn, [])):
+					continue
+				# (a template two triggers spawn: the first one in the map)
+				if pt.get("targetname", "").lower() in squads_done:
+					continue
+				squads_done.add(pt.get("targetname", "").lower())
+				# One monster_lc_squad per template, its soldiers made only when
+				# it fires (12 soldiers standing hidden from the map's start
+				# left the fisherman's voice no heap to open with).
+				sols, model = [], None
+				for tn in names:
+					for t in by_name.get(tn, []):
+						if t.get("classname") != "npc_combine_s":
+							continue
+						lc = "combine_super_soldier" if "super" in t.get("model", "").lower() else "combine_soldier"
+						if lc not in have or (model and lc != model):
+							continue
+						model = lc
+						o = _parse3(t.get("origin", "0 0 0"))
+						sols.append(f"{o[0]:g} {o[1]:g} {o[2]:g} {_parse3(t.get('angles', '0 0 0'))[1]:g} "
+							f"{t.get('targetname', '-').lower() or '-'}")
+				if sols:
+					keys = {"targetname": pt.get("targetname", "").lower(), "lc_spawn": spawn, "lc_soldiers": ";".join(sols[:4])}
+					if rappel:
+						keys["lc_rappel"] = rappel
+					out.append({"model": model, "origin": sols[0].rsplit(" ", 2)[0], "angles": "0 0 0",
+						"seq": "idle", "classname": "monster_lc_squad", "keys": keys})
+	# The other squads' templates: spawned through the map's own logic
+	# (a relay, a counter: lc_io runs it and sends ForceSpawn to the squad).
+	for pt in ents:
+		pname = pt.get("targetname", "").lower()
+		if pt.get("classname") != "point_template" or not pname or pname in squads_done:
+			continue
+		names = [tv.lower() for tk, tv in pt.items() if tk.lower().startswith("template") and tv]
+		if any(x.get("classname") in ("move_rope", "scripted_sequence") for tn in names for x in by_name.get(tn, [])):
+			continue
+		sols, model = [], None
+		for tn in names:
+			for t in by_name.get(tn, []):
+				if t.get("classname") != "npc_combine_s":
+					continue
+				lc = "combine_super_soldier" if "super" in t.get("model", "").lower() else "combine_soldier"
+				if lc not in have or (model and lc != model):
+					continue
+				model = lc
+				o = _parse3(t.get("origin", "0 0 0"))
+				sols.append(f"{o[0]:g} {o[1]:g} {o[2]:g} {_parse3(t.get('angles', '0 0 0'))[1]:g} "
+					f"{t.get('targetname', '-').lower() or '-'}")
+		if sols:
+			squads_done.add(pname)
+			out.append({"model": model, "origin": sols[0].rsplit(" ", 2)[0], "angles": "0 0 0",
+				"seq": "idle", "classname": "monster_lc_squad",
+				"keys": {"targetname": pname, "lc_soldiers": ";".join(sols[:4])}})
+	# npc_template_makers of soldiers (the door trap, the roof rappels, the
+	# elites): monster_lc_maker. Each destination: "group x y z yaw rename
+	# ord", ord the destination's place among the entities of its name that
+	# have outputs (lc_io keeps those, in map order), -1 for none. A maker
+	# gets its own group and every group a ChangeDestinationGroup sends it.
+	groups_of: dict[str, set[str]] = {}
+	for e in ents:
+		for _k, v in _outputs(e):
+			parts = [x.strip() for x in v.split(",")]
+			if len(parts) > 2 and parts[1].lower() == "changedestinationgroup" and parts[2]:
+				groups_of.setdefault(parts[0].lower(), set()).add(parts[2].lower())
+	def _dests(group: str) -> list[str]:
+		res, ordn = [], 0
+		for d in by_name.get(group, []):
+			if d.get("classname") != "info_npc_spawn_destination":
+				continue
+			o = _parse3(d.get("origin", "0 0 0"))
+			has_out = bool(_outputs(d))
+			res.append(f"{group} {o[0]:g} {o[1]:g} {o[2]:g} {_parse3(d.get('angles', '0 0 0'))[1]:g} "
+				f"{(d.get('RenameNPC') or '-').lower()} {ordn if has_out else -1}")
+			ordn += has_out
+		return res
+	for mk in ents:
+		if mk.get("classname") != "npc_template_maker":
+			continue
+		tname = mk.get("TemplateName", "").lower()
+		tpl = next((t for t in by_name.get(tname, []) if t.get("classname") == "npc_combine_s"), None)
+		if not tpl:
+			continue
+		lc = "combine_super_soldier" if "super" in tpl.get("model", "").lower() else "combine_soldier"
+		if lc not in have:
+			continue
+		mname = mk.get("targetname", "").lower()
+		own = (mk.get("DestinationGroup") or "").lower()
+		dests = []
+		for g in [own] + sorted(groups_of.get(mname, set()) - {own}):
+			if g:
+				dests += _dests(g)
+		keys = {"targetname": mname, "lc_template": tname,
+			"lc_squad": mname,
+			"lc_max": mk.get("MaxNPCCount", "1"), "lc_live": mk.get("MaxLiveChildren", "1"),
+			"lc_freq": mk.get("SpawnFrequency", "0"), "lc_on": "0" if mk.get("StartDisabled", "0") == "1" else "1",
+			"lc_group": own or "-", "lc_hide": "1" if mk.get("CriterionVisibility", "2") == "1" else "0",
+			"lc_waitrappel": tpl.get("waitingtorappel", "0"), "lc_dest": ";".join(dests)}
+		out.append({"model": lc, "origin": mk.get("origin", "0 0 0"), "angles": mk.get("angles", "0 0 0"),
+			"seq": "idle", "classname": "monster_lc_maker", "keys": keys})
+	# The map's entity I/O (bake_lostcoast_io.py), run by one director entity
+	out.append({"raw": {"classname": "lc_io", "origin": "0 0 0",
+		"lc_io": f"scripts/lc/{src_bsp.stem.lower()}.lcio"}})
 	# path_corner chains the characters follow, as GoldSrc path_corners
 	seen: set[str] = set()
 	for start in path_starts:
@@ -1724,7 +2012,7 @@ def main() -> int:
 		sorted(Path(args.lostcoast).glob("*_dir.vpk")) + sorted(Path(args.hl2).glob("*_dir.vpk"))
 	)
 	have = {n.strip() for n in args.models.split(",")}
-	spawns = npc_spawns(args.map, have) if args.map else []
+	spawns = npc_spawns(args.map, have, vpks) if args.map else []
 	light = None
 	if args.map and any(n in ACTOR_LODS for n in have):
 		from source_lightcache import LightCache, lighting_at
