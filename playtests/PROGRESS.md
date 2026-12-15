@@ -305,3 +305,4 @@
 | 2026-11-18 15:24 | cliff-emboss-fix | 41.4 | notes/dolphin-probe-20261118-152216/compare-vs-retail.jpg | notes/dolphin-probe-20261118-152216/clip.mp4 | LCG-9 emboss fix: TB_ADDHALF factor, stronger height stretch + UV eps |
 | 2026-11-18 15:28 | cliff-emboss-021d | 41.8 | notes/dolphin-probe-20261118-152645/compare-vs-retail.jpg | notes/dolphin-probe-20261118-152645/clip.mp4 | LCG-9 emboss on rockwall021d (envmap+height) harbor cliffs |
 | 2026-11-18 15:32 | cliff-emboss-xy | 41.9 | notes/dolphin-probe-20261118-153005/compare-vs-retail.jpg | notes/dolphin-probe-20261118-153005/clip.mp4 | LCG-9 emboss height from normal XY (Z was flat) |
+| 2026-12-15 08:57 | fight-makers-rappel | n/a | notes/fight-20261215/rappel-sheet.jpg | notes/fight-20261215/rappel-makers-crop.mp4 | Map entity I/O from ARAM (187 entities, 419 outputs); npc_template_maker soldiers; roof and elite rappels through the church roof to the floor (lcmakertest) |
