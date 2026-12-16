@@ -1,0 +1,118 @@
+--- a/engine/server/sv_pmove.c
++++ b/engine/server/sv_pmove.c
+@@ -347,6 +347,16 @@
+ 
+ static int GAME_EXPORT pfnTestPlayerPosition( float *pos, pmtrace_t *ptrace )
+ {
++	#if XASH_GAMECUBE
++	/* Lost Coast: the point-contents walk of the resident hulls answers "solid"
++	 * in open air, while traces are right. Ask with a zero-length trace. */
++	if( !Q_stricmp( GI->gamefolder, "lostcoast" ))
++	{
++		pmtrace_t tr = svgame.pmove->PM_PlayerTrace( pos, pos, PM_NORMAL, -1 );
++		if( ptrace ) *ptrace = tr;
++		return tr.startsolid ? Q_max( tr.ent, 0 ) : -1;
++	}
++#endif
+ 	return PM_TestPlayerPosition( svgame.pmove, pos, ptrace, NULL );
+ }
+ 
+@@ -1195,6 +1205,8 @@
+ 		&& !Sys_CheckParm( "-gclistenserver" ) && !Sys_CheckParm( "-gcconnect" )
+ 		&& svs.maxclients <= 1
+ 		&& !FBitSet( cl->flags, FCL_FAKECLIENT )
++		/* Lost Coast's player walks: its hull clipnodes are resident on this route. */
++		&& Q_stricmp( GI->gamefolder, "lostcoast" )
+ #if defined( XASH_MOHAA_GAMECUBE ) && XASH_MOHAA_GAMECUBE
+ 		&& 0
+ #endif
+@@ -1217,6 +1229,28 @@
+ #if XASH_DODGC_NETWORK
+ 		VectorCopy( clent->v.origin, gc_network_before );
+ #endif
++#if XASH_GAMECUBE
++		/* Lost Coast's info_player_start is down in the displacement sand, and
++		 * PM_Move does nothing for a player who starts solid: stand them on top. */
++		if( svgame.pmove->movetype == MOVETYPE_WALK && !Q_stricmp( GI->gamefolder, "lostcoast" )
++			&& svgame.pmove->PM_TestPlayerPosition( svgame.pmove->origin, NULL ) >= 0 )
++		{
++			float z = svgame.pmove->origin[2];
++			int lift;
++
++			for( lift = 4; lift <= 128; lift += 4 )
++			{
++				svgame.pmove->origin[2] = z + lift;
++				if( svgame.pmove->PM_TestPlayerPosition( svgame.pmove->origin, NULL ) < 0 )
++				{
++					Con_Reportf( "Xash3D GameCube: player unstuck, lifted %d\n", lift );
++					break;
++				}
++			}
++			if( lift > 128 )
++				svgame.pmove->origin[2] = z;
++		}
++#endif
+ 		svgame.dllFuncs.pfnPM_Move( svgame.pmove, true );
+ #if XASH_GAMECUBE
+ 		{ static int hw[4]; PM_NoteHighWater( "server", svgame.pmove, hw ); }
+--- a/engine/platform/gamecube/vid_gamecube.c
++++ b/engine/platform/gamecube/vid_gamecube.c
+@@ -1297,6 +1297,47 @@
+ 	return true;
+ }
+ 
++static qboolean GC_LostCoastPlayerCam( float *eye, float *out_angles )
++{
++	static qboolean owns;
++	static double since;
++	static vec3_t home;
++	edict_t *player;
++
++	if( cls.state != ca_active || Q_stricmp( sv.name, "d2_lostcoast" )
++		|| !Sys_CheckParm( "-gcworldrender" ) || Sys_CheckParm( "-gcvst" )
++		|| !svgame.edicts || svs.maxclients < 1 )
++	{
++		owns = false;
++		since = 0.0;
++		return false;
++	}
++	player = SV_EdictNum( 1 );
++	if( !player || player->free || VectorIsNull( player->v.origin ))
++		return false;
++	if( !owns )
++	{
++		/* the spawn settles for a moment before it counts as home */
++		if( since == 0.0 )
++			since = host.realtime;
++		if( host.realtime - since < 2.0 )
++		{
++			VectorCopy( player->v.origin, home );
++			return false;
++		}
++		if( fabs( player->v.origin[0] - home[0] ) + fabs( player->v.origin[1] - home[1] ) < 12.0f )
++			return false;
++		owns = true;
++		Con_Reportf( "Xash3D GameCube: player camera on at %.0f,%.0f,%.0f\n",
++			player->v.origin[0], player->v.origin[1], player->v.origin[2] );
++	}
++	VectorCopy( player->v.origin, eye );
++	eye[2] += player->v.view_ofs[2];
++	VectorCopy( player->v.v_angle, out_angles );
++	VectorCopy( eye, gc_newgame_capture_origin );
++	return true;
++}
++
+ static qboolean GC_DumpEyeAtTramStart( float *eye, float *out_angles );
+ static qboolean GC_IsDenserAmMapName( const char *name );
+ static qboolean GC_IsProbeChangelevelDest( void );
+@@ -18035,6 +18076,10 @@
+ 		gc_g196_flipper_dump_aim_left = 0;
+ 	}
+ #endif
++	/* Lost Coast: the boot file's dumpeye is the opening shot. Once the player
++	 * walks off their spawn, the camera is theirs for the rest of the map. */
++	if( GC_LostCoastPlayerCam( center, rvp.viewangles ))
++		gc_dump_look_into_map = false;
+ 	if( gc_dump_look_into_map )
+ 	{
+ 		vec3_t look;
