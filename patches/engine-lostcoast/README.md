@@ -20,3 +20,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0017: Start pauses and resumes the game.
 - 0018: Y on the pause card inverts the up/down look (and no longer clicks the flashlight while paused).
 - 0019: the .357 sways with your stride as you run and settles when you stop.
+- 0020: you can no longer walk into deep water. The sea has no water volume, so the player used to walk down the seabed and get stuck underneath it; they now stop at the drop-off.

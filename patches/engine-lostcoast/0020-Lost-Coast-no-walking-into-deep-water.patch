@@ -1,0 +1,86 @@
+Subject: [PATCH] Lost Coast no walking into deep water
+
+The sea has no water volume and there is no swimming, so walking into it took
+the player down the seabed with no way back up. Steps with no shallow ground
+under them are refused; a player who gets in anyway goes back to the last dry
+footing.
+---
+--- a/engine/server/sv_pmove.c
++++ b/engine/server/sv_pmove.c
+@@ -1306,8 +1306,76 @@
+ 		const qboolean gc_was_airborne = svgame.pmove->onground == -1;
+ 		const float gc_fall = svgame.pmove->flFallVelocity;
+ #endif
++#if XASH_GAMECUBE
++		vec3_t gc_before;
++		VectorCopy( svgame.pmove->origin, gc_before );
++#endif
+ 		svgame.dllFuncs.pfnPM_Move( svgame.pmove, true );
+ #if XASH_GAMECUBE
++		/* Lost Coast: there is no swimming, and the seabed drops far below the
++		 * sea, so a player who walks down it cannot get back out. Refuse steps
++		 * that have no ground shallow enough to keep their eyes above water. */
++		if( svgame.pmove->movetype == MOVETYPE_WALK && !Q_stricmp( GI->gamefolder, "lostcoast" ))
++		{
++			const float deepest = -77.0f; // standing origin; the eye is 28 above, the sea at -64
++			static vec3_t safe;
++			static qboolean have_safe;
++			float *org = svgame.pmove->origin;
++
++			if(( org[0] != gc_before[0] || org[1] != gc_before[1] ))
++			{
++				vec3_t try[3], down;
++				int i;
++
++				// the full step, then each axis alone so the player slides along the drop
++				VectorCopy( org, try[0] );
++				VectorSet( try[1], org[0], gc_before[1], org[2] );
++				VectorSet( try[2], gc_before[0], org[1], org[2] );
++				for( i = 0; i < 3; i++ )
++				{
++					pmtrace_t tr;
++
++					VectorSet( down, try[i][0], try[i][1], deepest );
++					if( try[i][2] > deepest )
++					{
++						tr = svgame.pmove->PM_PlayerTrace( try[i], down, PM_NORMAL, -1 );
++						if( !tr.startsolid && tr.fraction < 1.0f )
++							break;
++					}
++				}
++				if( i == 1 )
++				{
++					VectorCopy( try[1], org );
++					svgame.pmove->velocity[1] = 0.0f;
++				}
++				else if( i == 2 )
++				{
++					VectorCopy( try[2], org );
++					svgame.pmove->velocity[0] = 0.0f;
++				}
++				else if( i == 3 )
++				{
++					// keep the height, so a jump against the drop still comes down
++					org[0] = gc_before[0];
++					org[1] = gc_before[1];
++					svgame.pmove->velocity[0] = svgame.pmove->velocity[1] = 0.0f;
++				}
++			}
++			// jumped or fell into deep water anyway: back to the last dry footing
++			if( org[2] < deepest - 27.0f && have_safe )
++			{
++				Con_Reportf( "Xash3D GameCube: deep water, back to %.0f,%.0f,%.0f\n", safe[0], safe[1], safe[2] );
++				VectorCopy( safe, org );
++				VectorClear( svgame.pmove->velocity );
++			}
++			else if( svgame.pmove->onground != -1 && org[2] > -76.0f )
++			{
++				VectorCopy( org, safe );
++				have_safe = true;
++			}
++		}
++#endif
++#if XASH_GAMECUBE
+ 		{ static int hw[4]; PM_NoteHighWater( "server", svgame.pmove, hw ); }
+ #endif
+ 
