@@ -1,0 +1,28 @@
+--- a/dlls/player.cpp
++++ b/dlls/player.cpp
+@@ -2995,6 +2995,8 @@
+ #if defined(__GAMECUBE__)
+ // cleared on every spawn: dying reloads the map in the same process
+ static BOOL g_fLostCoastGunGiven;
++// the first boot waits for the shoreline to finish loading; a respawn does not
++static BOOL g_fLostCoastGunGivenBefore;
+ #endif
+ 
+ void CBasePlayer::Spawn( void )
+@@ -4100,7 +4102,7 @@
+ #if defined(__GAMECUBE__)
+ 	// Lost Coast starts with the .357 in hand. Without a weapon entity the gun
+ 	// on screen is only a picture and attack does nothing.
+-	if( !m_pActiveItem && gpGlobals->time > 3.0f && IsAlive()
++	if( !m_pActiveItem && gpGlobals->time > ( g_fLostCoastGunGivenBefore ? 1.25f : 3.0f ) && IsAlive()
+ 		&& !( pev->weapons & ( 1 << WEAPON_PYTHON )))
+ 	{
+ 		char dir[64];
+@@ -4109,6 +4111,7 @@
+ 		if( !g_fLostCoastGunGiven && !strcmp( dir, "lostcoast" ))
+ 		{
+ 			g_fLostCoastGunGiven = TRUE;
++			g_fLostCoastGunGivenBefore = TRUE;
+ 			GiveNamedItem( "weapon_357" );
+ 			GiveAmmo( 12, "357", _357_MAX_CARRY );
+ 		}
