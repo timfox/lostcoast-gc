@@ -107,6 +107,41 @@ if (( ! ISO_ONLY )); then
 				cp -a "$ENGINE_HLSDK_VALVE/." "$ENGINE_HLSDK_LC/"
 			fi
 		fi
+		# An existing archive is only good until the game code changes.
+		hlsdk_dir="${HLSDK_PORTABLE_DIR:-$LCGC_ENGINE/3rdparty/hlsdk-portable}"
+		hlsdk_newer=""
+		for d in dlls cl_dll pm_shared game_shared common engine public; do
+			[[ -d "$hlsdk_dir/$d" ]] || continue
+			for a in dlls/libhl_gamecube_ppc.a cl_dlls/libclient_gamecube_ppc.a; do
+				hlsdk_newer="$(find -L "$hlsdk_dir/$d" -type f \
+					\( -name '*.c' -o -name '*.cpp' -o -name '*.h' \) \
+					-newer "$ENGINE_HLSDK_LC/$a" -print -quit)"
+				[[ -n "$hlsdk_newer" ]] && break 2
+			done
+		done
+		if [[ -n "$hlsdk_newer" ]]; then
+			echo "==> game code changed (${hlsdk_newer#"$hlsdk_dir"/}); rebuilding HLSDK"
+			(
+				cd "$LCGC_ENGINE"
+				if git rev-parse --show-toplevel >/dev/null 2>&1; then
+					# The engine script checks out this ref: keep the one we are on.
+					branch="$(git -C "$hlsdk_dir" symbolic-ref -q --short HEAD \
+						|| git -C "$hlsdk_dir" rev-parse HEAD 2>/dev/null || true)"
+				else
+					# Engine git unreachable: an empty throwaway repository gives the
+					# script its root and makes its branch checkout a no-op.
+					tmp="$(mktemp -d)"
+					trap 'rm -rf "$tmp"' EXIT
+					git init -q -b as-is "$tmp"
+					git -C "$tmp" -c user.name=build -c user.email=build@localhost \
+						-c commit.gpgsign=false commit -q --allow-empty -m as-is
+					export GIT_DIR="$tmp/.git" GIT_WORK_TREE="$PWD"
+					branch=as-is
+				fi
+				HLSDK_GAMECUBE_BRANCH="${branch:-as-is}" HLSDK_GAMECUBE_GAMEDIR=lostcoast \
+					bash scripts/hlsdk-gamecube-build.sh
+			)
+		fi
 	fi
 
 	cd "$LCGC_ENGINE"
