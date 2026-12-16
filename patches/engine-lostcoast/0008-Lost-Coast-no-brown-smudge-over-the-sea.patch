@@ -1,0 +1,30 @@
+Subject: [PATCH] Lost Coast has no brown smudge over the sea: only bullet puffs draw as sand
+
+---
+--- a/ref/gx/r_part.c
++++ b/ref/gx/r_part.c
+@@ -69,9 +69,10 @@
+ 	// pglEnable( GL_BLEND );
+ 	// pglDisable( GL_ALPHA_TEST );
+ 	// pglBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
+-	/* Lost Coast's particles are sand kicked up by bullets: additive dots vanish on the bright beach. */
+-	const qboolean sand = !Q_stricmp( XASH_GAMEDIR, "lostcoast" );
+-	GL_SetRenderMode( sand ? kRenderTransTexture : kRenderTransAdd );
++	/* Lost Coast draws the sand kicked up by bullets as soft dust: additive dots vanish on the bright beach.
++	 * There is no particle palette in this build, so every other particle stays invisible. */
++	const qboolean lostcoast = !Q_stricmp( XASH_GAMEDIR, "lostcoast" );
++	GL_SetRenderMode( lostcoast ? kRenderTransTexture : kRenderTransAdd );
+ 
+ 	GL_Bind( XASH_TEXTURE0, tr.particleTexture );
+ 	// pglTexEnvf( GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE );
+@@ -108,7 +109,9 @@
+ 			p->next = NULL;
+ 			break;
+ 		}
+-		if(( p->type != pt_blob ) || ( p->unused == 255 ))
++		/* The game code emits sand with color 102, which the engine spreads over 96..103. */
++		const qboolean sand = lostcoast && p->color >= 96 && p->color <= 103;
++		if(( !lostcoast || sand ) && (( p->type != pt_blob ) || ( p->unused == 255 )))
+ 		{
+ 			float size = partsize; // get initial size of particle
+ 

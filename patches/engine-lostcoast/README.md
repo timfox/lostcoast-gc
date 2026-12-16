@@ -8,3 +8,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0005: sand particles from bullet hits draw as sand-colored puffs (they were 1px additive dots, and pad replays drew none). Pairs with game-code patch 0009.
 - 0006: the sand puffs are soft-edged and fade out (they were hard squares that turned black as they faded).
 - 0007: the .357 is drawn at HL2's viewmodel FOV of 54 (at the world's 90 the cut-off ends of the sleeves were on screen).
+- 0008: no brown smudge hanging over the sea (0005 drew every particle in the map as sand dust; only bullet puffs do now).
