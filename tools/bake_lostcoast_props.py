@@ -71,7 +71,8 @@ def _corner_normal_ids(pts, tris):
 		return []
 	P = np.asarray(pts, dtype=np.float64)
 	T = np.asarray(tris, dtype=np.int64)
-	fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]])  # length = 2 x area
+	# Source front faces wind clockwise, so the outward normal is (c-a) x (b-a).
+	fn = np.cross(P[T[:, 2]] - P[T[:, 0]], P[T[:, 1]] - P[T[:, 0]])  # length = 2 x area
 	ln = np.linalg.norm(fn, axis=1, keepdims=True)
 	unit = fn / np.maximum(ln, 1e-12)
 	keys = {}
