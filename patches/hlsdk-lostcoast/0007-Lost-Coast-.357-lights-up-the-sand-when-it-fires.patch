@@ -1,0 +1,43 @@
+From 2b601ebb857b53bf840fc403f527e32f1a059eb4 Mon Sep 17 00:00:00 2001
+From: timfox <timfox@outlook.com>
+Date: Wed, 16 Dec 2026 01:14:56 -0800
+Subject: [PATCH] Lost Coast .357 lights up the sand when it fires
+
+---
+ dlls/python.cpp | 19 +++++++++++++++++++
+ 1 file changed, 19 insertions(+)
+
+diff --git a/dlls/python.cpp b/dlls/python.cpp
+index f4c8a73d..895242cb 100644
+--- a/dlls/python.cpp
++++ b/dlls/python.cpp
+@@ -205,7 +205,26 @@ void CPython::PrimaryAttack()
+ 	char dir[64];
+ 	GET_GAME_DIR( dir );
+ 	if( !strcmp( dir, "lostcoast" ))
++	{
+ 		EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, ( m_iClip & 1 ) ? "weapons/357/357_fire3.wav" : "weapons/357/357_fire2.wav", 1.0f, ATTN_NORM );
++
++		// Muzzle light, a little ahead of the gun and short of any wall in front of it.
++		TraceResult tr;
++		UTIL_TraceLine( vecSrc, vecSrc + gpGlobals->v_forward * 56.0f, ignore_monsters, m_pPlayer->edict(), &tr );
++		const Vector vecLight = tr.vecEndPos - gpGlobals->v_forward * 8.0f;
++		MESSAGE_BEGIN( MSG_BROADCAST, SVC_TEMPENTITY );
++			WRITE_BYTE( TE_DLIGHT );
++			WRITE_COORD( vecLight.x );
++			WRITE_COORD( vecLight.y );
++			WRITE_COORD( vecLight.z );
++			WRITE_BYTE( 20 );	// radius / 10
++			WRITE_BYTE( 112 );
++			WRITE_BYTE( 76 );
++			WRITE_BYTE( 34 );
++			WRITE_BYTE( 1 );	// life in tenths of a second
++			WRITE_BYTE( 90 );	// decay / 10
++		MESSAGE_END();
++	}
+ #endif
+ 
+ 	int flags;
+-- 
+2.53.0
+

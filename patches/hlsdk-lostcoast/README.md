@@ -8,3 +8,4 @@ when a source or header there was added, removed or changed since they were buil
 - 0004: no Half-Life 1 ammo icon next to the reserve count (it drew as a 0, so 12 rounds read as 120).
 - 0005: the .357 plays its Half-Life 2 gunshot (before, it fired in silence). Needs the soundscape pack rebaked with `tools/bake_lostcoast_soundscape.py`.
 - 0006: the .357 reload is audible: the cylinder opens when you press X and spins shut when the rounds are in (before, it reloaded in silence). Needs the soundscape pack rebaked.
+- 0007: firing the .357 throws a short warm light on the ground and walls in front of you (before, a shot lit nothing).
