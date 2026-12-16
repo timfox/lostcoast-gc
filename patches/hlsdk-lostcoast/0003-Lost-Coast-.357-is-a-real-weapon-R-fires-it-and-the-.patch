@@ -1,0 +1,42 @@
+From 201459883ac12519dcf77600ef06d0844ec437f4 Mon Sep 17 00:00:00 2001
+From: timfox <timfox@outlook.com>
+Date: Tue, 15 Dec 2026 22:57:23 -0800
+Subject: [PATCH] Lost Coast .357 is a real weapon: R fires it and the ammo
+ counter shows
+
+---
+ dlls/player.cpp | 18 ++++++++++++++++++
+ 1 file changed, 18 insertions(+)
+
+diff --git a/dlls/player.cpp b/dlls/player.cpp
+index 192051be..3332ec3c 100644
+--- a/dlls/player.cpp
++++ b/dlls/player.cpp
+@@ -4067,6 +4067,24 @@ void CBasePlayer::ItemPostFrame()
+ 	if( m_pTank != 0 )
+ 		return;
+ 
++#if defined(__GAMECUBE__)
++	// Lost Coast starts with the .357 in hand. Without a weapon entity the gun
++	// on screen is only a picture and attack does nothing.
++	if( !m_pActiveItem && gpGlobals->time > 3.0f && IsAlive()
++		&& !( pev->weapons & ( 1 << WEAPON_PYTHON )))
++	{
++		static BOOL tried;
++		char dir[64];
++
++		GET_GAME_DIR( dir );
++		if( !tried && !strcmp( dir, "lostcoast" ))
++		{
++			tried = TRUE;
++			GiveNamedItem( "weapon_357" );
++			GiveAmmo( 12, "357", _357_MAX_CARRY );
++		}
++	}
++#endif
+ #if CLIENT_WEAPONS
+ 	if( m_flNextAttack > 0 )
+ #else
+-- 
+2.53.0
+
