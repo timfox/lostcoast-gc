@@ -1,0 +1,22 @@
+--- a/ref/gx/r_gx_world.c
++++ b/ref/gx/r_gx_world.c
+@@ -8002,8 +8002,8 @@
+ #if XASH_GC_LOSTCOAST
+ /* The player's flashlight on props. The world's cone is a projected pass
+  * (r_gx_worlddl.c); props take a spot at the eye, computed per vertex in the
+- * alpha channel and added as texture x alpha by one more TEV stage. It has no
+- * N.L: the normals rebuilt at bake time face inward on most models. */
++ * alpha channel, times N.L, and added as texture x alpha by one more TEV
++ * stage: a face square to the beam takes all of it, a grazing one little. */
+ #define GC_PROP_FLASHLIGHT_KEY 0x47434652	/* vid_gamecube.c GC_FLASHLIGHT_DLIGHT_KEY */
+ static int gc_prop_flash = -1;	/* what the channels are set up for */
+ static qboolean R_GXPropFlashlightOn( void )
+@@ -8238,7 +8238,7 @@
+ 			const GXColor dark = { 0, 0, 0, 0 };
+ 
+ 			GX_SetChanCtrl( GX_ALPHA0, GX_ENABLE, GX_SRC_REG, GX_SRC_REG,
+-				GX_LIGHT2, GX_DF_NONE, GX_AF_SPOT );
++				GX_LIGHT2, GX_DF_CLAMP, GX_AF_SPOT );
+ 			GX_SetChanAmbColor( GX_ALPHA0, dark );
+ 		}
+ #endif
