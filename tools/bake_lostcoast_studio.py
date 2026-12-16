@@ -90,6 +90,27 @@ MODELS = {
 			("walk", "Walk_all", "walk"),
 		],
 	),
+	# The Combine gunship (npc_combinegunship): gunship_a over the monastery
+	# after the gun breaks, gunship_b at the rear. Its rotor and fins are
+	# pose layers in Source; the port flies the idle pose.
+	"gunship": (
+		"models/gunship",
+		["models/gunship"],
+		[
+			("idle", "idle", "idle"),
+		],
+	),
+	# dropship_1 (npc_combinedropship, CrateType 1: the soldier container on
+	# its Cargo attachment): hovers off the monastery from the gun break and
+	# flies off when the player comes out. Its model has only the ragdoll
+	# pose; Source flies it on pose layers.
+	"combine_dropship": (
+		"models/combine_dropship",
+		["models/combine_dropship"],
+		[
+			("idle", "ragdoll", "idle"),
+		],
+	),
 	"seagull": (
 		"models/seagull",
 		["models/seagull"],
@@ -121,13 +142,18 @@ EQUIPMENT = {"fisherman": [("models/lostcoast/fisherman/harpoon", None, 0x08)],
 # for a while (prop_dynamic keys on anim_attachment_RH, shown while he
 # unlocks the gate): baked the same way on the attachment's bone, drawn only
 # while the game says so (BATCH_HELD).
-HELD = {"fisherman": [("models/lostcoast/fisherman/keys", "anim_attachment_RH", 0x10)]}
+HELD = {"fisherman": [("models/lostcoast/fisherman/keys", "anim_attachment_RH", 0x10)],
+	# the dropship's crate rides its Cargo attachment the whole time
+	"combine_dropship": [("models/combine_dropship_container", "Cargo", 0)]}
+
+# Coarser LODs of what rides on an attachment (the dropship's crate)
+EQUIP_LOD = {"models/combine_dropship_container": 3}
 
 # Characters that look at things through Source's head/spine/body pose params.
 LOOK_MODELS = {"fisherman"}
 LOOK_RANGES: dict[str, str] = {}  # name -> "pose_lo pose_hi deg_lo deg_hi" per controller
 
-DEFAULT_LOD = {"fisherman": 5, "combine_soldier": 3, "combine_super_soldier": 4, "seagull": 1}
+DEFAULT_LOD = {"combine_dropship": 3, "gunship": 2, "fisherman": 5, "combine_soldier": 3, "combine_super_soldier": 4, "seagull": 1}
 
 MAX_FPS = 15.0  # GC: sample animation at 15 Hz, r_studio interpolates frames
 
@@ -138,7 +164,7 @@ MAX_FPS = 15.0  # GC: sample animation at 15 Hz, r_studio interpolates frames
 # skeleton, sequences and skins; its mesh moves to <name>.gca. Flipper's
 # cost per triangle is small next to the CPU's per-bone work, so one fine
 # LOD serves every distance until the studio arena has room for a second.
-ACTOR_LODS = {"fisherman": (3,), "combine_soldier": (3,)}
+ACTOR_LODS = {"fisherman": (3,), "combine_soldier": (3,), "gunship": (2,), "combine_dropship": (3,)}
 
 
 def _cstr(d: bytes, o: int) -> str:
@@ -1087,7 +1113,7 @@ def convert(vpks, name: str, lod: int, tex_max: int, out_dir: Path, flip: bool, 
 					continue
 				ident = [[1.0, 0.0, 0.0, 0.0], [0.0, 1.0, 0.0, 0.0], [0.0, 0.0, 1.0, 0.0]]
 				flat = [dataclasses.replace(b, pose_to_bone=ident) for b in esrc.bones]
-				etris, epos, enrm, euv, evb, _, _ids = lod_geometry(emdl, evvd, evtx, 0, flat)
+				etris, epos, enrm, euv, evb, _, _ids = lod_geometry(emdl, evvd, evtx, EQUIP_LOD.get(eq, 0), flat)
 				epos = [ss.mat34_xform(hit[1], p) for p in epos]
 				enrm = [ss.mat34_rotate(hit[1], n) for n in enrm]
 				bmap = [hit[0]] * len(esrc.bones)
@@ -1869,6 +1895,47 @@ def npc_spawns(src_bsp: Path, have: set[str], vpks=None, game_dirs=()) -> list[d
 			"lc_waitrappel": tpl.get("waitingtorappel", "0"), "lc_dest": ";".join(dests)}
 		out.append({"model": lc, "origin": mk.get("origin", "0 0 0"), "angles": mk.get("angles", "0 0 0"),
 			"seq": "idle", "classname": "monster_lc_maker", "keys": keys})
+	# The gunships (npc_combinegunship): gunship_a comes from an
+	# npc_template_maker, gunship_b and the flyby from point_templates. Each
+	# spawner becomes a monster_lc_maker of class monster_lc_gunship; the
+	# path_track graph they fly goes to one lc_tracks entity.
+	if "gunship" in have or "combine_dropship" in have:
+		crash = next((e.get("origin") for e in ents if e.get("classname") == "info_target_gunshipcrash"), "0 0 0")
+		for sp_ in ents:
+			scls = sp_.get("classname")
+			if scls == "npc_template_maker":
+				tnames = [(sp_.get("TemplateName") or "").lower()]
+			elif scls == "point_template":
+				tnames = [v.lower() for k, v in sp_.items() if k.lower().startswith("template") and v]
+			else:
+				continue
+			gs = next((t for tn in tnames for t in by_name.get(tn, [])
+				if t.get("classname") in ("npc_combinegunship", "npc_combinedropship")), None)
+			if not gs or not sp_.get("targetname"):
+				continue
+			lcm = "gunship" if gs["classname"] == "npc_combinegunship" else "combine_dropship"
+			if lcm not in have:
+				continue
+			at = sp_.get("origin", "0 0 0") if scls == "npc_template_maker" else gs.get("origin", "0 0 0")
+			keys = {"targetname": sp_["targetname"].lower(), "lc_template": gs["targetname"].lower(),
+				"lc_class": "monster_lc_gunship" if lcm == "gunship" else "monster_lc_dropship",
+				"lc_max": sp_.get("MaxNPCCount", "1"),
+				"lc_live": sp_.get("MaxLiveChildren", "1"), "lc_freq": sp_.get("SpawnFrequency", "0"),
+				"lc_on": "0" if scls == "point_template" or sp_.get("StartDisabled", "0") == "1" else "1",
+				"lc_group": "-", "lc_hide": "0", "lc_waitrappel": "0", "lc_dest": "",
+				"lc_first": (gs.get("target") or "-").lower(), "lc_crash": crash,
+				"lc_pointtemplate": "1" if scls == "point_template" else "0"}
+			out.append({"model": lcm, "origin": at, "angles": gs.get("angles", "0 0 0"),
+				"seq": "idle", "classname": "monster_lc_maker", "keys": keys})
+		tracks = []
+		for e in ents:
+			if e.get("classname") == "path_track" and e.get("targetname"):
+				o = _parse3(e.get("origin", "0 0 0"))
+				tracks.append(f"{e['targetname'].lower()} {o[0]:g} {o[1]:g} {o[2]:g} {(e.get('target') or '-').lower()}")
+		raw = {"classname": "lc_tracks", "origin": "0 0 0"}
+		for k in range(0, len(tracks), 12):
+			raw[f"lc_t{k // 12}"] = ";".join(tracks[k:k + 12])
+		out.append({"raw": raw})
 	# func_tracktrains the map's I/O drives (the gun's shell feed): lc_train
 	# runs each along its path_tracks and fires their OnPass.
 	for tr in ents:
@@ -2081,7 +2148,7 @@ def main() -> int:
 	ap.add_argument("--lostcoast", required=True)
 	ap.add_argument("--hl2", required=True)
 	ap.add_argument("--out", required=True, help="pack root (models/lc/*.mdl)")
-	ap.add_argument("--models", default="fisherman,combine_soldier,combine_super_soldier,seagull")
+	ap.add_argument("--models", default="fisherman,combine_soldier,combine_super_soldier,seagull,gunship,combine_dropship")
 	ap.add_argument("--lod", type=int, default=-1, help="override DEFAULT_LOD")
 	ap.add_argument("--tex-max", type=int, default=128, help="GX decodes world-model skins to <=128 anyway")
 	ap.add_argument("--flip", action="store_true", help="reverse triangle winding")
