@@ -1,0 +1,11 @@
+--- a/dlls/player.cpp
++++ b/dlls/player.cpp
+@@ -1991,6 +1991,8 @@
+ 
+ 			if( m_iFOV != fov )
+ 				pev->fov = m_iFOV = fov;
++			// L is the zoom here: left set, the weapon takes it for alt fire and never reaches fire or reload
++			pev->button &= ~IN_ATTACK2;
+ 		}
+ 	}
+ #endif
