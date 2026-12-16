@@ -1,0 +1,26 @@
+Subject: [PATCH] Lost Coast .357 viewmodel plays its fire and reload animations
+
+The pinned-camera pose reset the viewmodel to sequence 0, frame 0 on every draw.
+---
+--- a/ref/gx/r_studio.c	2026-12-16 01:57:07.581605632 -0800
++++ b/ref/gx/r_studio.c	2026-12-16 01:57:07.583290809 -0800
+@@ -4750,10 +4750,16 @@
+ 		}
+ 		VectorCopy( view->origin, view->curstate.origin );
+ 		VectorCopy( view->angles, view->curstate.angles );
+-		view->curstate.sequence = 0;
++		/* Lost Coast's .357 keeps the sequence and start time that
++		 * V_GCPoseViewModelAt took from the weapon (fire, reload). */
++		if( Q_stricmp( XASH_GAMEDIR, "lostcoast" ) || !view->model
++			|| !Q_stristr( view->model->name, "v_357" ))
++		{
++			view->curstate.sequence = 0;
++			/* Hold idle at frame 0 — EstimateFrame uses (time-animtime)*fps. */
++			view->curstate.animtime = (float)gp_cl->time;
++		}
+ 		view->curstate.framerate = 1.0f;
+-		/* Hold idle at frame 0 — EstimateFrame uses (time-animtime)*fps. */
+-		view->curstate.animtime = (float)gp_cl->time;
+ 		VectorSubtract( view->origin, RI.rvp.vieworigin, delta );
+ 		if( !g157_pose_logged )
+ 		{

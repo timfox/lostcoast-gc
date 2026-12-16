@@ -1,0 +1,30 @@
+From 28c8bd85ce35c46ddb1a2bd648fdfa12180b7385 Mon Sep 17 00:00:00 2001
+From: timfox <timfox@outlook.com>
+Date: Wed, 16 Dec 2026 01:57:07 -0800
+Subject: [PATCH] Lost Coast .357 kicks when it fires and swings open to
+ reload: press R, then X
+
+---
+ dlls/python.cpp | 6 ++++++
+ 1 file changed, 6 insertions(+)
+
+diff --git a/dlls/python.cpp b/dlls/python.cpp
+index 895242cb..ca871ab2 100644
+--- a/dlls/python.cpp
++++ b/dlls/python.cpp
+@@ -208,6 +208,12 @@ void CPython::PrimaryAttack()
+ 	{
+ 		EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, ( m_iClip & 1 ) ? "weapons/357/357_fire3.wav" : "weapons/357/357_fire2.wav", 1.0f, ATTN_NORM );
+ 
++		// The kick of the gun is also started by that client event.
++		MESSAGE_BEGIN( MSG_ONE, SVC_WEAPONANIM, NULL, m_pPlayer->pev );
++			WRITE_BYTE( PYTHON_FIRE1 );
++			WRITE_BYTE( pev->body );
++		MESSAGE_END();
++
+ 		// Muzzle light, a little ahead of the gun and short of any wall in front of it.
+ 		TraceResult tr;
+ 		UTIL_TraceLine( vecSrc, vecSrc + gpGlobals->v_forward * 56.0f, ignore_monsters, m_pPlayer->edict(), &tr );
+-- 
+2.53.0
+
