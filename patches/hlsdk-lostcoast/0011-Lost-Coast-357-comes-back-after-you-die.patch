@@ -1,0 +1,35 @@
+--- a/dlls/player.cpp
++++ b/dlls/player.cpp
+@@ -2970,8 +2970,16 @@
+ 	return pSpot->edict();
+ }
+ 
++#if defined(__GAMECUBE__)
++// cleared on every spawn: dying reloads the map in the same process
++static BOOL g_fLostCoastGunGiven;
++#endif
++
+ void CBasePlayer::Spawn( void )
+ {
++#if defined(__GAMECUBE__)
++	g_fLostCoastGunGiven = FALSE;
++#endif
+ 	#if defined(__GAMECUBE__)
+ 	/* DOL reclaim */ (void)0; // ALERT( at_console, "*GameCube: CBasePlayer::Spawn stage=begin\n" );
+ 	#endif
+@@ -4073,13 +4081,12 @@
+ 	if( !m_pActiveItem && gpGlobals->time > 3.0f && IsAlive()
+ 		&& !( pev->weapons & ( 1 << WEAPON_PYTHON )))
+ 	{
+-		static BOOL tried;
+ 		char dir[64];
+ 
+ 		GET_GAME_DIR( dir );
+-		if( !tried && !strcmp( dir, "lostcoast" ))
++		if( !g_fLostCoastGunGiven && !strcmp( dir, "lostcoast" ))
+ 		{
+-			tried = TRUE;
++			g_fLostCoastGunGiven = TRUE;
+ 			GiveNamedItem( "weapon_357" );
+ 			GiveAmmo( 12, "357", _357_MAX_CARRY );
+ 		}
