@@ -16,3 +16,4 @@ when a source or header there was added, removed or changed since they were buil
 - 0012: "Press A to continue" comes up 1.5 seconds after you die (Half-Life waited out a 4 second animation cap first).
 - 0013: the flashlight clicks off when you die (before, it stayed lit on the death screen until you pressed A).
 - 0014: after a respawn the .357 is in your hand right away (before, every respawn waited out the 3 s first-boot delay, about 2 s empty-handed).
+- 0015: holding L zooms the view in like Half-Life 2's suit zoom and letting go zooms back out (before, L did nothing with the .357). Needs engine patch 0022.

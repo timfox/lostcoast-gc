@@ -1,0 +1,92 @@
+--- a/engine/client/input/in_joy.c
++++ b/engine/client/input/in_joy.c
+@@ -547,8 +547,19 @@
+ 
+ 	*fw     -= joy_forward.value * (float)joyaxis[JOY_AXIS_FWD ].val/(float)SHRT_MAX;  // must be form -1.0 to 1.0
+ 	*side   += joy_side.value    * (float)joyaxis[JOY_AXIS_SIDE].val/(float)SHRT_MAX;
+-	*dpitch += joy_pitch.value * (float)joyaxis[JOY_AXIS_PITCH].val/(float)SHRT_MAX * host.realframetime;
+-	*dyaw   -= joy_yaw.value   * (float)joyaxis[JOY_AXIS_YAW  ].val/(float)SHRT_MAX * host.realframetime;
++	{
++		float zoom = 1.0f;
++#if XASH_GAMECUBE
++		extern float GC_LocalPlayerZoomFov( void );
++		const float fov = GC_LocalPlayerZoomFov();
++
++		// zoomed in, the same stick push should cross the same share of the screen
++		if( fov > 0.0f )
++			zoom = fov / 90.0f;
++#endif
++		*dpitch += zoom * joy_pitch.value * (float)joyaxis[JOY_AXIS_PITCH].val/(float)SHRT_MAX * host.realframetime;
++		*dyaw   -= zoom * joy_yaw.value   * (float)joyaxis[JOY_AXIS_YAW  ].val/(float)SHRT_MAX * host.realframetime;
++	}
+ 
+ 	if( joy_gyro_enable.value && joy_have_gyro.value && (int)joy_calibrated.value == JOY_CALIBRATED )
+ 	{
+--- a/engine/platform/gamecube/vid_gamecube.c
++++ b/engine/platform/gamecube/vid_gamecube.c
+@@ -18475,6 +18475,17 @@
+ 			rvp.fov_y = rvp.fov_x * 0.75f;
+ 		}
+ 	}
++	if( !cine_owns_eye )
++	{
++		extern float GC_LocalPlayerZoomFov( void );
++		const float zoom_fov = GC_LocalPlayerZoomFov();
++
++		if( zoom_fov > 0.0f )
++		{
++			rvp.fov_x = zoom_fov;
++			rvp.fov_y = rvp.fov_x * 0.75f;
++		}
++	}
+ 	/* G376: NPC dump eye is placed before G364 restream above. Do not
+ 	 * teleport after CapFaces bake — that looked away from the streamed
+ 	 * faces (grey void). Mid-frame surfbits rebuild hung Host_Frame. */
+@@ -18513,7 +18524,9 @@
+ 		const qboolean lostcoast_hand = !Q_stricmp( XASH_GAMEDIR, "lostcoast" )
+ 			&& Sys_CheckParm( "-gcworldrender" )
+ 			&& cls.state == ca_active && cls.signon == SIGNONS;
++		extern float GC_LocalPlayerZoomFov( void );
+ 		const qboolean want_vm = !( cine_owns_eye && CL_CineHideViewModel( ))
++			&& GC_LocalPlayerZoomFov() == 0.0f
+ 			&& ( gc_force_draw_viewmodel
+ 				|| lostcoast_hand
+ 				|| ( Sys_CheckParm( "-gcworldrender" ) && Sys_CheckParm( "-gcplayerinput" )
+--- a/engine/server/sv_game.c
++++ b/engine/server/sv_game.c
+@@ -8530,6 +8530,19 @@
+ #if XASH_GAMECUBE
+ /* Lost Coast death card: clientdata does not carry deadflag on the local map
+  * route, so the client asks the listen server for player 1's. */
++/* suit zoom: the field of view the game code asked for, 0 when not zoomed.
++ * Read from the listen server for the same reason as the deadflag. */
++float GC_LocalPlayerZoomFov( void )
++{
++	float fov;
++
++	if( sv.state != ss_active || !svgame.edicts || svgame.numEntities < 2
++		|| Q_stricmp( GI->gamefolder, "lostcoast" ))
++		return 0.0f;
++	fov = svgame.edicts[1].v.fov;
++	return ( fov >= 10.0f && fov < 90.0f ) ? fov : 0.0f;
++}
++
+ int GC_LocalPlayerDeadflag( void )
+ {
+ 	if( sv.state != ss_active || !svgame.edicts || svgame.numEntities < 2 )
+--- a/ref/gx/r_studio.c
++++ b/ref/gx/r_studio.c
+@@ -4595,6 +4595,13 @@
+ 	 * also not resident on this route, so it drew as a white hook. */
+ 	if( gEngfuncs.Sys_CheckParm( "-gcvst" ))
+ 		return;
++	/* suit zoom puts the gun away, as HL2 does */
++	{
++		extern float GC_LocalPlayerZoomFov( void );
++
++		if( GC_LocalPlayerZoomFov() > 0.0f )
++			return;
++	}
+ 	/* A cinematic camera owns the view (cine_play) and cine_viewmodel is 0.
+ 	 * Checked before lean_vm below, which draws a held weapon whatever
+ 	 * r_drawviewmodel says, so the gun showed in every film shot. */

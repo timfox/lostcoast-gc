@@ -1,0 +1,25 @@
+--- a/dlls/player.cpp
++++ b/dlls/player.cpp
+@@ -1979,6 +1979,22 @@
+ 		return;
+ 	}
+ 
++#if defined(__GAMECUBE__)
++	// HL2's suit zoom: the view narrows while L is held and comes back on release
++	{
++		char dir[64];
++
++		GET_GAME_DIR( dir );
++		if( !strcmp( dir, "lostcoast" ))
++		{
++			int fov = ( pev->button & IN_ATTACK2 ) ? 30 : 0;
++
++			if( m_iFOV != fov )
++				pev->fov = m_iFOV = fov;
++		}
++	}
++#endif
++
+ 	// So the correct flags get sent to client asap.
+ 	//
+ 	if( m_afPhysicsFlags & PFLAG_ONTRAIN )
