@@ -1,0 +1,24 @@
+Subject: [PATCH] Lost Coast flashlight goes out when you die
+
+---
+--- a/dlls/player.cpp
++++ b/dlls/player.cpp
+@@ -919,6 +919,18 @@
+ 
+ 	g_pGameRules->PlayerKilled( this, pevAttacker, g_pevLastInflictor );
+ 
++#if defined(__GAMECUBE__)
++	// Lost Coast: the flashlight goes out when you die, like Half-Life 2
++	if( FlashlightIsOn() )
++	{
++		char dir[64];
++
++		GET_GAME_DIR( dir );
++		if( !strcmp( dir, "lostcoast" ))
++			FlashlightTurnOff();
++	}
++#endif
++
+ 	if( m_pTank != 0 )
+ 		m_pTank->Use( this, this, USE_OFF, 0 );
+ 
