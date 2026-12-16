@@ -1646,7 +1646,7 @@ def _rappel_key(pt: dict, names: list[str], by_name: dict, vpks) -> str | None:
 	return ";".join(sorted(specs)) or None
 
 
-def npc_spawns(src_bsp: Path, have: set[str], vpks=None) -> list[dict]:
+def npc_spawns(src_bsp: Path, have: set[str], vpks=None, game_dirs=()) -> list[dict]:
 	"""Where the map puts its characters when the level starts.
 
 	Template NPCs (named by an npc_template_maker or a point_template) do not
@@ -1869,6 +1869,86 @@ def npc_spawns(src_bsp: Path, have: set[str], vpks=None) -> list[dict]:
 			"lc_waitrappel": tpl.get("waitingtorappel", "0"), "lc_dest": ";".join(dests)}
 		out.append({"model": lc, "origin": mk.get("origin", "0 0 0"), "angles": mk.get("angles", "0 0 0"),
 			"seq": "idle", "classname": "monster_lc_maker", "keys": keys})
+	# func_tracktrains the map's I/O drives (the gun's shell feed): lc_train
+	# runs each along its path_tracks and fires their OnPass.
+	for tr in ents:
+		if tr.get("classname") != "func_tracktrain" or not tr.get("targetname"):
+			continue
+		path, seen, cur = [], set(), (tr.get("target") or "").lower()
+		while cur and cur not in seen and len(path) < 16:
+			seen.add(cur)
+			pt = next((x for x in by_name.get(cur, []) if x.get("classname") == "path_track"), None)
+			if not pt:
+				break
+			o = _parse3(pt.get("origin", "0 0 0"))
+			path.append(f"{cur} {o[0]:g} {o[1]:g} {o[2]:g} {pt.get('speed', '0') or '0'}")
+			cur = (pt.get("target") or "").lower()
+		if len(path) < 2:
+			continue
+		loop = 1 if cur and cur in seen else 0
+		out.append({"raw": {"classname": "lc_train", "origin": tr.get("origin", "0 0 0"),
+			"targetname": tr["targetname"].lower(), "lc_path": ";".join(path), "lc_loop": str(loop),
+			"lc_speed": tr.get("startspeed", "100")}})
+	# The headcrab gun's bolt: a func_physbox on a phys_slideconstraint that a
+	# phys_thruster pushes up. Each push it rises into the top trigger and,
+	# the thruster off, drops back into the bottom one; the player stops it
+	# by wedging a small physics prop into its track (lc_carry). lc_gunbolt
+	# takes the thruster's inputs and fires the triggers' OnStartTouch.
+	thr = next((e for e in ents if e.get("classname") == "phys_thruster"
+		and "gunbolt" in (e.get("attach1") or "").lower()), None)
+	tops = [e for e in ents if (e.get("targetname") or "").lower().startswith("trigger_gunboltaction_")]
+	if thr and len(tops) == 2:
+		boxes = {e["targetname"].lower(): _brush_bounds(src_bsp, e) for e in tops}
+		top = max(boxes, key=lambda k: boxes[k][2])
+		bot = min(boxes, key=lambda k: boxes[k][2])
+		bt, bb = boxes[top], boxes[bot]
+		# the track: both trigger boxes and what lies between, a hand wider
+		slot = [min(bt[0], bb[0]) - 16, min(bt[1], bb[1]) - 16, bb[2] - 8,
+			max(bt[3], bb[3]) + 16, max(bt[4], bb[4]) + 16, bb[2] + 160]
+		out.append({"raw": {"classname": "lc_gunbolt", "origin": thr.get("origin", "0 0 0"),
+			"targetname": thr.get("targetname", "").lower(), "lc_top": top, "lc_bottom": bot,
+			"lc_rise": f"{bt[2] - bb[2]:g}", "lc_slot": " ".join(f"{v:g}" for v in slot)}})
+		# small physics props in reach of it (Source: anything the player can
+		# carry that fits, +use or the gravity gun)
+		for e in ents:
+			mdl = (e.get("model") or "").lower()
+			if e.get("classname") != "prop_physics" or not any(k in mdl for k in ("candlestick", "metalbucket")):
+				continue
+			o = _parse3(e.get("origin", "0 0 0"))
+			if math.hypot(o[0] - slot[0], o[1] - slot[1]) > 600 or abs(o[2] - slot[2]) > 200:
+				continue
+			out.append({"raw": {"classname": "lc_carry", "origin": e.get("origin"),
+				"angles": e.get("angles", "0 0 0"), "lc_model": mdl}})
+	# What the map's I/O sets off that the player feels: env_shake shakes his
+	# view, env_explosion's blast hurts what is near it (Source's
+	# ExplosionCreate radius damage). lc_fx takes their inputs; their sound
+	# and look are not in the port yet.
+	from lc_fx_sounds import map_sounds, reader
+	fx_sounds = map_sounds(ents, reader(vpks, list(game_dirs), read_first)) if vpks else {}
+	for e in ents:
+		cls, name = e.get("classname"), (e.get("targetname") or "").lower()
+		if not name:
+			continue
+		if cls == "env_shake":
+			keys = {"lc_kind": "shake", "lc_amp": e.get("amplitude", "4"), "lc_freq": e.get("frequency", "2.5"),
+				"lc_dur": e.get("duration", "1"), "lc_radius": e.get("radius", "500"),
+				"lc_global": "1" if int(e.get("spawnflags", "0") or 0) & 1 else "0"}
+		elif cls == "env_spark":
+			keys = {"lc_kind": "spark", "lc_amp": e.get("Magnitude", "1"), "lc_freq": e.get("MaxDelay", "0"),
+				"lc_dur": "0", "lc_radius": "0", "lc_global": "0"}
+		elif cls == "ambient_generic" and name in fx_sounds:
+			vol = float(e.get("health", "10") or 10) / 10.0
+			keys = {"lc_kind": "sound", "lc_wav": fx_sounds[name], "lc_amp": f"{vol:g}",
+				"lc_radius": e.get("radius", "1250"), "lc_global": "1" if int(e.get("spawnflags", "0") or 0) & 1 else "0",
+				"lc_freq": e.get("pitch", "100"), "lc_dur": "0"}
+		elif cls == "env_explosion":
+			mag = e.get("iMagnitude", "100")
+			keys = {"lc_kind": "explode", "lc_amp": mag,
+				"lc_radius": e.get("iRadiusOverride", "0") if e.get("iRadiusOverride", "0") not in ("", "0") else f"{float(mag) * 2.5:g}",
+				"lc_global": "1" if int(e.get("spawnflags", "0") or 0) & 1 else "0"}  # (1: no damage)
+		else:
+			continue
+		out.append({"raw": {"classname": "lc_fx", "origin": e.get("origin", "0 0 0"), "targetname": name, **keys}})
 	# The map's entity I/O (bake_lostcoast_io.py), run by one director entity
 	out.append({"raw": {"classname": "lc_io", "origin": "0 0 0",
 		"lc_io": f"scripts/lc/{src_bsp.stem.lower()}.lcio"}})
@@ -2012,7 +2092,7 @@ def main() -> int:
 		sorted(Path(args.lostcoast).glob("*_dir.vpk")) + sorted(Path(args.hl2).glob("*_dir.vpk"))
 	)
 	have = {n.strip() for n in args.models.split(",")}
-	spawns = npc_spawns(args.map, have, vpks) if args.map else []
+	spawns = npc_spawns(args.map, have, vpks, (args.lostcoast, args.hl2)) if args.map else []
 	light = None
 	if args.map and any(n in ACTOR_LODS for n in have):
 		from source_lightcache import LightCache, lighting_at

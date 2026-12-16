@@ -245,6 +245,11 @@ def main() -> None:
 	# Game sounds are the last waves even when a soundscape already used the
 	# same file: the engine looks them up only in those last slots.
 	named = list(GAME_SOUNDS)
+	# Map sounds the I/O plays (the gun break, alarms): lc_fx_sounds.py
+	from lc_fx_sounds import map_sounds, reader
+	for w in map_sounds(ents, reader(roots, [args.lostcoast, args.hl2], read_first)).values():
+		if w not in named:
+			named.append(w)
 	data = bytearray()
 	wave_recs = []
 	with tempfile.TemporaryDirectory() as td:
