@@ -1,0 +1,18 @@
+--- a/ref/gx/r_gx_world.c
++++ b/ref/gx/r_gx_world.c
+@@ -1238,6 +1238,15 @@
+ 		fov_x = 40.0f;
+ 	if( fov_y < 30.0f )
+ 		fov_y = 30.0f;
++	/* HL2 viewmodels are authored for viewmodel_fov 54. At the world's FOV
++	 * the open ends of the .357's arm meshes come into the picture. */
++	if( tr.viewent && tr.viewent->model && Q_stristr( tr.viewent->model->name, "v_357" ))
++	{
++		const f32 aspect = tanf( fov_y * (f32)M_PI_F / 360.0f ) / tanf( fov_x * (f32)M_PI_F / 360.0f );
++
++		fov_x = 54.0f;
++		fov_y = atanf( tanf( fov_x * (f32)M_PI_F / 360.0f ) * aspect ) * 360.0f / (f32)M_PI_F;
++	}
+ 	yMax = zNear * tanf( fov_y * (f32)M_PI_F / 360.0f );
+ 	xMax = zNear * tanf( fov_x * (f32)M_PI_F / 360.0f );
+ 	guFrustum( out, yMax, -yMax, -xMax, xMax, zNear, zFar );

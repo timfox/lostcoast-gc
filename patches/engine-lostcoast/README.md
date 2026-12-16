@@ -7,3 +7,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0004: the .357 kicks when it fires and swings open when it reloads (the pinned-camera pose used to reset the gun to sequence 0, frame 0 on every draw). Pairs with game-code patch 0008 for the fire animation.
 - 0005: sand particles from bullet hits draw as sand-colored puffs (they were 1px additive dots, and pad replays drew none). Pairs with game-code patch 0009.
 - 0006: the sand puffs are soft-edged and fade out (they were hard squares that turned black as they faded).
+- 0007: the .357 is drawn at HL2's viewmodel FOV of 54 (at the world's 90 the cut-off ends of the sleeves were on screen).
