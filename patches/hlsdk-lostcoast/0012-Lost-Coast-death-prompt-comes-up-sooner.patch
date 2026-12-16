@@ -1,0 +1,21 @@
+--- a/dlls/player.cpp
++++ b/dlls/player.cpp
+@@ -1337,8 +1337,18 @@
+ 		StudioFrameAdvance();
+ 
+ 		m_flRespawnTimer = gpGlobals->frametime + m_flRespawnTimer;	// Note, these aren't necessarily real "frames", so behavior is dependent on # of client movement commands
++#if defined(__GAMECUBE__)
++		// Lost Coast is first person only: don't make the player sit out
++		// Half-Life's full animation cap before "Press A to continue"
++		char dir[64];
++
++		GET_GAME_DIR( dir );
++		if( m_flRespawnTimer < ( !strcmp( dir, "lostcoast" ) ? 1.5f : 4.0f ))
++			return;
++#else
+ 		if( m_flRespawnTimer < 4.0f )   // Animations should be no longer than this
+ 			return;
++#endif
+ 	}
+ 
+ 	if( pev->deadflag == DEAD_DYING )

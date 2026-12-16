@@ -13,3 +13,4 @@ when a source or header there was added, removed or changed since they were buil
 - 0009: a .357 shot into the beach kicks up sand where it lands (before, bullets passed through the displacement terrain with no effect). Needs engine patch 0005 to be visible.
 - 0010: an empty .357 clicks with Half-Life 2's dry-fire sound (before, pulling the trigger on an empty gun was silent). Needs the soundscape pack rebaked.
 - 0011: dying and respawning gives you the .357 back (before, the map reloaded and you were unarmed for the rest of the session).
+- 0012: "Press A to continue" comes up 1.5 seconds after you die (Half-Life waited out a 4 second animation cap first).
