@@ -1646,7 +1646,7 @@ def _rappel_key(pt: dict, names: list[str], by_name: dict, vpks) -> str | None:
 	return ";".join(sorted(specs)) or None
 
 
-def npc_spawns(src_bsp: Path, have: set[str], vpks=None) -> list[dict]:
+def npc_spawns(src_bsp: Path, have: set[str], vpks=None, game_dirs=()) -> list[dict]:
 	"""Where the map puts its characters when the level starts.
 
 	Template NPCs (named by an npc_template_maker or a point_template) do not
@@ -1923,6 +1923,8 @@ def npc_spawns(src_bsp: Path, have: set[str], vpks=None) -> list[dict]:
 	# view, env_explosion's blast hurts what is near it (Source's
 	# ExplosionCreate radius damage). lc_fx takes their inputs; their sound
 	# and look are not in the port yet.
+	from lc_fx_sounds import map_sounds, reader
+	fx_sounds = map_sounds(ents, reader(vpks, list(game_dirs), read_first)) if vpks else {}
 	for e in ents:
 		cls, name = e.get("classname"), (e.get("targetname") or "").lower()
 		if not name:
@@ -1931,6 +1933,14 @@ def npc_spawns(src_bsp: Path, have: set[str], vpks=None) -> list[dict]:
 			keys = {"lc_kind": "shake", "lc_amp": e.get("amplitude", "4"), "lc_freq": e.get("frequency", "2.5"),
 				"lc_dur": e.get("duration", "1"), "lc_radius": e.get("radius", "500"),
 				"lc_global": "1" if int(e.get("spawnflags", "0") or 0) & 1 else "0"}
+		elif cls == "env_spark":
+			keys = {"lc_kind": "spark", "lc_amp": e.get("Magnitude", "1"), "lc_freq": e.get("MaxDelay", "0"),
+				"lc_dur": "0", "lc_radius": "0", "lc_global": "0"}
+		elif cls == "ambient_generic" and name in fx_sounds:
+			vol = float(e.get("health", "10") or 10) / 10.0
+			keys = {"lc_kind": "sound", "lc_wav": fx_sounds[name], "lc_amp": f"{vol:g}",
+				"lc_radius": e.get("radius", "1250"), "lc_global": "1" if int(e.get("spawnflags", "0") or 0) & 1 else "0",
+				"lc_freq": e.get("pitch", "100"), "lc_dur": "0"}
 		elif cls == "env_explosion":
 			mag = e.get("iMagnitude", "100")
 			keys = {"lc_kind": "explode", "lc_amp": mag,
@@ -2082,7 +2092,7 @@ def main() -> int:
 		sorted(Path(args.lostcoast).glob("*_dir.vpk")) + sorted(Path(args.hl2).glob("*_dir.vpk"))
 	)
 	have = {n.strip() for n in args.models.split(",")}
-	spawns = npc_spawns(args.map, have, vpks) if args.map else []
+	spawns = npc_spawns(args.map, have, vpks, (args.lostcoast, args.hl2)) if args.map else []
 	light = None
 	if args.map and any(n in ACTOR_LODS for n in have):
 		from source_lightcache import LightCache, lighting_at
