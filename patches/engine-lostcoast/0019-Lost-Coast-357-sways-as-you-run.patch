@@ -1,0 +1,47 @@
+Subject: [PATCH] Lost Coast .357 sways with your stride
+
+The gun was pinned to the eye with no movement bob. It now sways in step with
+the distance covered and settles when you stop.
+---
+--- a/ref/gx/r_studio.c
++++ b/ref/gx/r_studio.c
+@@ -4760,6 +4760,39 @@
+ 			view->curstate.animtime = (float)gp_cl->time;
+ 		}
+ 		view->curstate.framerate = 1.0f;
++		/* Lost Coast: the .357 sways with your stride and settles when you stop.
++		 * Driven by distance covered, so wading sways slower and a pause holds it. */
++		if( !Q_stricmp( XASH_GAMEDIR, "lostcoast" ) && view->model
++			&& Q_stristr( view->model->name, "v_357" ))
++		{
++			static float last_x, last_y, last_time, phase, amp;
++			const float dt = (float)gp_cl->time - last_time;
++
++			if( dt < 0.0f || dt > 0.5f )
++				amp = 0.0f;
++			else if( dt > 0.0f )
++			{
++				const float dx = RI.rvp.vieworigin[0] - last_x;
++				const float dy = RI.rvp.vieworigin[1] - last_y;
++				float dist = sqrtf( dx * dx + dy * dy );
++				float target;
++
++				if( dist > 64.0f )
++					dist = 0.0f; // camera cut or teleport
++				target = Q_min( dist / dt / 320.0f, 1.0f );
++				amp += ( target - amp ) * Q_min( dt * 8.0f, 1.0f );
++				phase = fmodf( phase + dist * ( 2.0f * (float)M_PI_F / 190.0f ), 2.0f * (float)M_PI_F );
++			}
++			if( dt != 0.0f )
++			{
++				last_x = RI.rvp.vieworigin[0];
++				last_y = RI.rvp.vieworigin[1];
++				last_time = (float)gp_cl->time;
++			}
++			VectorMA( view->origin, 0.75f * amp * sinf( phase ), RI.vright, view->origin );
++			VectorMA( view->origin, -0.6f * amp * ( 1.0f - cosf( 2.0f * phase )) * 0.5f, RI.vup, view->origin );
++			VectorCopy( view->origin, view->curstate.origin );
++		}
+ 		VectorSubtract( view->origin, RI.rvp.vieworigin, delta );
+ 		if( !g157_pose_logged )
+ 		{
