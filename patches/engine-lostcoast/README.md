@@ -14,3 +14,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0011: Z crouches. The GameCube button layout was never applied on this map (it waited for a config.cfg that the map boot does not run), so Z did nothing and L crouched.
 - 0012: crouching, jumping or firing on the spawn hands the camera to the player. Before, the view stayed on the opening shot until the first step.
 - 0013: walking through the water makes Half-Life 2's slosh footsteps instead of dry sand. Needs the soundscape pack rebaked.
+- 0014: wading slows you down, to 65% speed in the deepest part of the cove's shallows, and you speed back up on the sand.

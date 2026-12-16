@@ -1,0 +1,39 @@
+--- a/engine/server/sv_pmove.c
++++ b/engine/server/sv_pmove.c
+@@ -1283,6 +1283,25 @@
+ 				svgame.pmove->origin[2] = z;
+ 		}
+ #endif
++#if XASH_GAMECUBE
++		/* Lost Coast: the sea is not a water volume, so wading is slowed here:
++		 * full speed at the wet edge, down to 65% once the water is ten units deep. */
++		float gc_wade = 1.0f;
++		const float gc_maxspeed = clent->v.maxspeed;
++		if( svgame.pmove->movetype == MOVETYPE_WALK && !Q_stricmp( GI->gamefolder, "lostcoast" ))
++		{
++			const float depth = -68.0f - ( svgame.pmove->origin[2] + svgame.pmove->player_mins[svgame.pmove->usehull][2] );
++
++			if( depth > 0.0f )
++			{
++				gc_wade = 1.0f - 0.35f * Q_min( depth / 6.0f, 1.0f );
++				if( svgame.pmove->clientmaxspeed > 0.0f )
++					svgame.pmove->maxspeed = Q_min( svgame.pmove->maxspeed, svgame.pmove->clientmaxspeed );
++				svgame.pmove->maxspeed *= gc_wade;
++				svgame.pmove->clientmaxspeed = svgame.pmove->maxspeed;
++			}
++		}
++#endif
+ 		svgame.dllFuncs.pfnPM_Move( svgame.pmove, true );
+ #if XASH_GAMECUBE
+ 		{ static int hw[4]; PM_NoteHighWater( "server", svgame.pmove, hw ); }
+@@ -1290,6 +1309,10 @@
+ 
+ 		// copy results back to client
+ 		SV_FinishPMove( svgame.pmove, cl );
++#if XASH_GAMECUBE
++		if( gc_wade < 1.0f )
++			clent->v.maxspeed = gc_maxspeed; // the slowdown is for this move only
++#endif
+ #if XASH_DODGC_NETWORK
+ 		/* Sparse OSReport only — hull-path + PM_PlayerTrace after land hung
+ 		 * Host_Frame (ava-hl1move-10/11). Movement proof is velocity delta. */
