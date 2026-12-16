@@ -56,10 +56,13 @@ RATE = 22050
 GAME_SOUNDS = ("weapons/smg1/npc_smg1_fire1.wav", "items/flashlight1.wav",
 	"weapons/357/357_fire2.wav", "weapons/357/357_fire3.wav",
 	"weapons/357/357_reload1.wav", "weapons/357/357_spin1.wav",
-	"weapons/pistol/pistol_empty.wav")
+	"weapons/pistol/pistol_empty.wav",
+	# The player's footsteps (sv_pmove.c maps the game code's step sounds here).
+	"player/footsteps/sand1.wav", "player/footsteps/sand2.wav",
+	"player/footsteps/sand3.wav", "player/footsteps/sand4.wav")
 # The loader refuses a pack past these (soundscape_gamecube.c).
 ENGINE_MAX_ENTS, ENGINE_MAX_RULES = 8, 48
-ENGINE_MAX_WAVES, ENGINE_MAX_REFS, ENGINE_MAX_NAMED = 48, 256, 8
+ENGINE_MAX_WAVES, ENGINE_MAX_REFS, ENGINE_MAX_NAMED = 64, 256, 16
 
 
 def game_sound_hash(sample: str) -> int:

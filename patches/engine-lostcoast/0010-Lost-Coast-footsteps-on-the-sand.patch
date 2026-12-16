@@ -1,0 +1,47 @@
+--- a/engine/server/sv_pmove.c
++++ b/engine/server/sv_pmove.c
+@@ -407,6 +407,29 @@
+ 	ent = SV_EdictNum( svgame.pmove->player_index + 1 );
+ 	if( !SV_IsValidEdict( ent )) return;
+ 
++#if XASH_GAMECUBE
++	/* Lost Coast: HL1's footstep samples are not on this disc. Play Half-Life 2's
++	 * sand steps from the soundscape pack, keeping the left/right numbering. */
++	if( sample && !Q_stricmp( GI->gamefolder, "lostcoast" )
++		&& ( !Q_strncmp( sample, "player/pl_step", 14 ) || !Q_strncmp( sample, "player/pl_dirt", 14 )
++			|| !Q_strncmp( sample, "player/pl_tile", 14 )))
++	{
++		extern qboolean GC_SoundscapeGameSound( const char *sample, const float *org, float vol, float attn, int pitch );
++		char sand[] = "player/footsteps/sand1.wav";
++		static int logged;
++
++		if( sample[14] >= '1' && sample[14] <= '4' )
++			sand[21] = sample[14];
++		if( GC_SoundscapeGameSound( sand, ent->v.origin, volume, attenuation, pitch > 0 ? pitch : PITCH_NORM )
++			&& logged < 8 )
++		{
++			Con_Reportf( "Xash3D GameCube: footstep %s vol %.2f\n", sand, volume );
++			logged++;
++		}
++		return;
++	}
++#endif
++
+ 	SV_StartSound( ent, channel, sample, volume, attenuation, fFlags|SND_FILTER_CLIENT, pitch );
+ }
+ 
+--- a/engine/platform/gamecube/soundscape_gamecube.c
++++ b/engine/platform/gamecube/soundscape_gamecube.c
+@@ -29,10 +29,10 @@
+ #define GC_SS_MAX_ENTS		8
+ #define GC_SS_MAX_RULES		48
+ #define GC_SS_MAX_REFS		256
+-#define GC_SS_MAX_WAVES		48
++#define GC_SS_MAX_WAVES		64
+ #define GC_SS_VOICES		10	/* the soundscape's rules take the first GC_SS_RULE_VOICES, game sounds the rest */
+ #define GC_SS_RULE_VOICES	6
+-#define GC_SS_MAX_NAMED		8
++#define GC_SS_MAX_NAMED		16
+ #define GC_SS_WINDOW		1024
+ #define GC_SS_RING		36.0f	/* DEFAULT_SOUND_RADIUS */
+ 

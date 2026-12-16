@@ -14,6 +14,10 @@ from bake_lostcoast_soundscape import (  # noqa: E402
 
 
 class SoundscapePackTests(unittest.TestCase):
+    def test_footsteps_are_named(self):
+        for n in range(1, 5):
+            self.assertIn(f"player/footsteps/sand{n}.wav", GAME_SOUNDS)
+
     def test_smg_hash_matches_the_engine_walk(self):
         # FNV-1a, ASCII lower, after skipping a leading * ! ^ ) #.
         # weapons/smg1/npc_smg1_fire1.wav == 0xceef0e80
