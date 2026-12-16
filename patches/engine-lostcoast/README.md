@@ -11,3 +11,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0008: no brown smudge hanging over the sea (0005 drew every particle in the map as sand dust; only bullet puffs do now).
 - 0009: you can walk around the beach. The player used to spawn buried in the sand with server movement switched off and the camera fixed; now they stand on the sand, move with the stick, and the camera follows once they leave the spawn.
 - 0010: walking makes Half-Life 2's sand footsteps (the game code's HL1 step sounds are not on the disc). Needs the soundscape pack rebaked.
+- 0011: Z crouches. The GameCube button layout was never applied on this map (it waited for a config.cfg that the map boot does not run), so Z did nothing and L crouched.

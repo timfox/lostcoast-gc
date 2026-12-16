@@ -1,0 +1,16 @@
+--- a/engine/platform/gamecube/in_gamecube.c
++++ b/engine/platform/gamecube/in_gamecube.c
+@@ -306,7 +306,12 @@
+ {
+ 	size_t applied = 0;
+ 
+-	if( gc_bindings_applied || !host.config_executed )
++	if( gc_bindings_applied )
++		return;
++	/* Lost Coast's map boot never executes config.cfg, so there is nothing to
++	 * wait for: without this the generic binds stay (Z unbound, L crouches). */
++	if( !host.config_executed
++		&& !( cls.state == ca_active && GI && !Q_stricmp( GI->gamefolder, "lostcoast" )))
+ 		return;
+ 
+ 	for( size_t i = 0; i < ARRAYSIZE( gc_default_binds ); i++ )
