@@ -1,0 +1,13 @@
+--- a/engine/platform/gamecube/vid_gamecube.c
++++ b/engine/platform/gamecube/vid_gamecube.c
+@@ -1325,7 +1325,9 @@
+ 			VectorCopy( player->v.origin, home );
+ 			return false;
+ 		}
+-		if( fabs( player->v.origin[0] - home[0] ) + fabs( player->v.origin[1] - home[1] ) < 12.0f )
++		/* crouching, jumping or firing on the spot takes the camera too */
++		if( !FBitSet( player->v.button, IN_ATTACK|IN_JUMP|IN_DUCK )
++			&& fabs( player->v.origin[0] - home[0] ) + fabs( player->v.origin[1] - home[1] ) < 12.0f )
+ 			return false;
+ 		owns = true;
+ 		Con_Reportf( "Xash3D GameCube: player camera on at %.0f,%.0f,%.0f\n",
