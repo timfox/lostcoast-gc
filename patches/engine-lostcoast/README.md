@@ -15,3 +15,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0012: crouching, jumping or firing on the spawn hands the camera to the player. Before, the view stayed on the opening shot until the first step.
 - 0013: walking through the water makes Half-Life 2's slosh footsteps instead of dry sand. Needs the soundscape pack rebaked.
 - 0014: wading slows you down, to 65% speed in the deepest part of the cove's shallows, and you speed back up on the sand.
+- 0015: sliding along a wall holds you to normal run speed (320 units/s) instead of creeping up to 400.

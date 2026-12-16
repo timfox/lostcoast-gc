@@ -1,0 +1,29 @@
+--- a/engine/server/sv_pmove.c
++++ b/engine/server/sv_pmove.c
+@@ -1307,6 +1307,26 @@
+ 		{ static int hw[4]; PM_NoteHighWater( "server", svgame.pmove, hw ); }
+ #endif
+ 
++#if XASH_GAMECUBE
++		/* Lost Coast: clipping against a wall leaves the along-wall velocity
++		 * short of wishspeed, so acceleration keeps adding and a player sliding
++		 * along it on the ground runs 25% too fast. Hold them to run speed. */
++		if( svgame.pmove->movetype == MOVETYPE_WALK && svgame.pmove->onground != -1
++			&& !Q_stricmp( GI->gamefolder, "lostcoast" ))
++		{
++			float cap = svgame.pmove->maxspeed;
++			const float speed = sqrt( svgame.pmove->velocity[0] * svgame.pmove->velocity[0]
++				+ svgame.pmove->velocity[1] * svgame.pmove->velocity[1] );
++
++			if( svgame.pmove->clientmaxspeed > 0.0f )
++				cap = Q_min( cap, svgame.pmove->clientmaxspeed );
++			if( cap > 0.0f && speed > cap )
++			{
++				svgame.pmove->velocity[0] *= cap / speed;
++				svgame.pmove->velocity[1] *= cap / speed;
++			}
++		}
++#endif
+ 		// copy results back to client
+ 		SV_FinishPMove( svgame.pmove, cl );
+ #if XASH_GAMECUBE
