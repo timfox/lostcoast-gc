@@ -1,0 +1,45 @@
+--- a/engine/client/input/in_keys.c
++++ b/engine/client/input/in_keys.c
+@@ -774,6 +774,24 @@
+ 	}
+ #endif
+ 
++#if XASH_GAMECUBE
++	/* Lost Coast: the retail menu cannot draw over the world (its textures are
++	 * given up for the map), so Start used to land in an invisible menu with
++	 * the text keyboard on top. In gameplay Start pauses and unpauses. */
++	if( down && key == K_START_BUTTON && cls.key_dest == key_game
++		&& cls.state == ca_active && !cl.background
++		&& !Q_stricmp( GI->gamefolder, "lostcoast" ))
++	{
++		if( keys[key].repeats == 0 )
++		{
++			keys[key].repeats = 1;
++			Cbuf_AddText( "pause\n" );
++			Con_Reportf( "Xash3D GameCube: Start %s\n", cl.paused ? "resumes" : "pauses" );
++		}
++		return;
++	}
++#endif
++
+ #ifdef HACKS_RELATED_HLMODS
+ 	if(( cls.key_dest == key_game ) && ( cls.state == ca_cinematic ) && ( key != K_ESCAPE || !down ))
+ 	{
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -592,6 +592,15 @@
+ 		return;
+ 
+ #if XASH_GAMECUBE
++	if( cl.paused && cls.key_dest == key_game && cls.state == ca_active
++		&& !Q_stricmp( GI->gamefolder, "lostcoast" ))
++	{
++		const char *title = "PAUSED", *hint = "Press Start to resume";
++
++		OSK_Fill( sx, sy, 0, 0, 640, 480, 0, 0, 0, 110 );
++		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
++		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
++	}
+ 	if( GC_PadMissingNotice( ))
+ 		OSK_DrawNotice( sx, sy );
+ 	gc_osk_open.value = ( osk.enable && osk_enable.value ) ? 1.0f : 0.0f;
