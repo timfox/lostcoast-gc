@@ -1,0 +1,60 @@
+From e3b6329a8f463c1e9500fb0a60d057834d4f9f7a Mon Sep 17 00:00:00 2001
+From: timfox <timfox@outlook.com>
+Date: Wed, 16 Dec 2026 04:24:19 -0800
+Subject: [PATCH] Lost Coast .357 clicks when it is empty
+
+---
+ dlls/python.cpp | 17 +++++++++++++++++
+ dlls/weapons.h  |  1 +
+ 2 files changed, 18 insertions(+)
+
+diff --git a/dlls/python.cpp b/dlls/python.cpp
+index 0f3bbb79..86d1415d 100644
+--- a/dlls/python.cpp
++++ b/dlls/python.cpp
+@@ -96,6 +96,7 @@ void CPython::Precache( void )
+ 	PRECACHE_SOUND( "weapons/357/357_fire3.wav" );
+ 	PRECACHE_SOUND( "weapons/357/357_reload1.wav" );
+ 	PRECACHE_SOUND( "weapons/357/357_spin1.wav" );
++	PRECACHE_SOUND( "weapons/pistol/pistol_empty.wav" );
+ #endif
+ 
+ 	m_usFirePython = PRECACHE_EVENT( 1, "events/python.sc" );
+@@ -296,6 +297,22 @@ void CPython::Reload( void )
+ }
+ 
+ #if defined(__GAMECUBE__) && !CLIENT_DLL
++BOOL CPython::PlayEmptySound( void )
++{
++	char dir[64];
++	GET_GAME_DIR( dir );
++	if( strcmp( dir, "lostcoast" ))
++		return CBasePlayerWeapon::PlayEmptySound();
++
++	// HL1's click is not on this disc; Half-Life 2's .357 uses the pistol's dry fire.
++	if( m_iPlayEmptySound )
++	{
++		EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, "weapons/pistol/pistol_empty.wav", 0.8f, ATTN_NORM );
++		m_iPlayEmptySound = 0;
++	}
++	return 0;
++}
++
+ void CPython::ItemPostFrame( void )
+ {
+ 	const BOOL wasReloading = m_fInReload;
+diff --git a/dlls/weapons.h b/dlls/weapons.h
+index a2d9bfe5..91290dc6 100644
+--- a/dlls/weapons.h
++++ b/dlls/weapons.h
+@@ -546,6 +546,7 @@ public:
+ 	void WeaponIdle( void );
+ #if defined(__GAMECUBE__) && !CLIENT_DLL
+ 	void ItemPostFrame( void );
++	BOOL PlayEmptySound( void );
+ #endif
+ 	float m_flSoundDelay;
+ 
+-- 
+2.53.0
+

@@ -63,6 +63,11 @@ class SoundscapePackTests(unittest.TestCase):
         for name in ("reload1", "spin1"):
             self.assertIn(game_sound_hash(f"weapons/357/357_{name}.wav"), got)
 
+    def test_revolver_dry_fire_is_named(self):
+        _wave_b, name_b = sound_tables([(0, 100)] * len(GAME_SOUNDS), list(GAME_SOUNDS))
+        got = struct.unpack(f">{len(GAME_SOUNDS)}I", name_b)
+        self.assertIn(game_sound_hash("weapons/pistol/pistol_empty.wav"), got)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -11,3 +11,4 @@ when a source or header there was added, removed or changed since they were buil
 - 0007: firing the .357 throws a short warm light on the ground and walls in front of you (before, a shot lit nothing).
 - 0008: firing the .357 starts its fire animation (HL1 starts it from the client event this port never runs). Needs engine patch 0004 to be visible.
 - 0009: a .357 shot into the beach kicks up sand where it lands (before, bullets passed through the displacement terrain with no effect). Needs engine patch 0005 to be visible.
+- 0010: an empty .357 clicks with Half-Life 2's dry-fire sound (before, pulling the trigger on an empty gun was silent). Needs the soundscape pack rebaked.

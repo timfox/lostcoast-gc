@@ -55,7 +55,8 @@ RATE = 22050
 # the last slots of the wave table so the engine can find them by hash.
 GAME_SOUNDS = ("weapons/smg1/npc_smg1_fire1.wav", "items/flashlight1.wav",
 	"weapons/357/357_fire2.wav", "weapons/357/357_fire3.wav",
-	"weapons/357/357_reload1.wav", "weapons/357/357_spin1.wav")
+	"weapons/357/357_reload1.wav", "weapons/357/357_spin1.wav",
+	"weapons/pistol/pistol_empty.wav")
 # The loader refuses a pack past these (soundscape_gamecube.c).
 ENGINE_MAX_ENTS, ENGINE_MAX_RULES = 8, 48
 ENGINE_MAX_WAVES, ENGINE_MAX_REFS, ENGINE_MAX_NAMED = 48, 256, 8
