@@ -1,0 +1,35 @@
+--- a/engine/server/sv_pmove.c
++++ b/engine/server/sv_pmove.c
+@@ -1302,6 +1302,10 @@
+ 			}
+ 		}
+ #endif
++#if XASH_GAMECUBE
++		const qboolean gc_was_airborne = svgame.pmove->onground == -1;
++		const float gc_fall = svgame.pmove->flFallVelocity;
++#endif
+ 		svgame.dllFuncs.pfnPM_Move( svgame.pmove, true );
+ #if XASH_GAMECUBE
+ 		{ static int hw[4]; PM_NoteHighWater( "server", svgame.pmove, hw ); }
+@@ -1327,6 +1331,21 @@
+ 			}
+ 		}
+ #endif
++#if XASH_GAMECUBE
++		/* Lost Coast: the game code only plays a landing step above a hard-fall
++		 * speed, so an ordinary jump came down in silence. Thud on the sand,
++		 * splash in the cove; harder falls keep the game code's own sound. */
++		if( gc_was_airborne && svgame.pmove->onground != -1 && svgame.pmove->movetype == MOVETYPE_WALK
++			&& gc_fall >= 140.0f && gc_fall < 350.0f && !Q_stricmp( GI->gamefolder, "lostcoast" ))
++		{
++			const float feet = svgame.pmove->origin[2] + svgame.pmove->player_mins[svgame.pmove->usehull][2];
++			{
++				extern qboolean GC_SoundscapeGameSound( const char *sample, const float *org, float vol, float attn, int pitch );
++				GC_SoundscapeGameSound( feet < -68.0f ? "player/footsteps/slosh2.wav" : "player/footsteps/sand2.wav",
++					svgame.pmove->origin, 0.9f, ATTN_NORM, 90 );
++			}
++		}
++#endif
+ 		// copy results back to client
+ 		SV_FinishPMove( svgame.pmove, cl );
+ #if XASH_GAMECUBE
