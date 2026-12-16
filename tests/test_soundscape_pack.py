@@ -17,6 +17,7 @@ class SoundscapePackTests(unittest.TestCase):
     def test_footsteps_are_named(self):
         for n in range(1, 5):
             self.assertIn(f"player/footsteps/sand{n}.wav", GAME_SOUNDS)
+            self.assertIn(f"player/footsteps/slosh{n}.wav", GAME_SOUNDS)
 
     def test_smg_hash_matches_the_engine_walk(self):
         # FNV-1a, ASCII lower, after skipping a leading * ! ^ ) #.
