@@ -1,0 +1,50 @@
+--- a/engine/client/cl_efx.c
++++ b/engine/client/cl_efx.c
+@@ -2288,6 +2288,13 @@
+ 	if( Sys_CheckParm( "-gctas" ))
+ 	{
+ 		CL_FreeDeadBeams();
++		/* Lost Coast's sand puffs are a handful of particles: draw those in replays too. */
++		if( fTrans && !Q_stricmp( XASH_GAMEDIR, "lostcoast" ) && cl_draw_particles.value )
++		{
++			R_FreeDeadParticles( &cl_active_particles );
++			if( cl_active_particles )
++				ref.dllFuncs.CL_DrawParticles( time, cl_active_particles, PART_SIZE );
++		}
+ 		return;
+ 	}
+ 	/* Allocate deferred G320 proof beam on the first lean trans pass. */
+--- a/ref/gx/r_part.c
++++ b/ref/gx/r_part.c
+@@ -69,7 +69,9 @@
+ 	// pglEnable( GL_BLEND );
+ 	// pglDisable( GL_ALPHA_TEST );
+ 	// pglBlendFunc( GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA );
+-	GL_SetRenderMode( kRenderTransAdd );
++	/* Lost Coast's particles are sand kicked up by bullets: additive dots vanish on the bright beach. */
++	const qboolean sand = !Q_stricmp( XASH_GAMEDIR, "lostcoast" );
++	GL_SetRenderMode( sand ? kRenderTransTexture : kRenderTransAdd );
+ 
+ 	GL_Bind( XASH_TEXTURE0, tr.particleTexture );
+ 	// pglTexEnvf( GL_TEXTURE_ENV, GL_TEXTURE_ENV_MODE, GL_MODULATE );
+@@ -120,6 +122,9 @@
+ 			else
+ 				size = partsize + size * 0.002f;
+ 
++			if( sand )
++				size *= 4.0f;
++
+ 			// Quality-aware particle size: reduce size in low-memory mode instead of skipping
+ 			if( vis == 0 )
+ 				size *= 0.5f;
+@@ -132,6 +137,10 @@
+ 
+ 			p->color = bound( 0, p->color, 255 );
+ 			color24 color = tr.palette[p->color];
++			if( sand ) // no particle palette in this build
++			{
++				color.r = 214; color.g = 184; color.b = 132;
++			}
+ 
+ 			int alpha = 255 * ( p->die - gp_cl->time ) * 16.0f;
+ 			if( alpha > 255 || p->type == pt_static )

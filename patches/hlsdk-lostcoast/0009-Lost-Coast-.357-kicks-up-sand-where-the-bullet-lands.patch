@@ -1,0 +1,40 @@
+From 37d9be396f40e3f3c8008a80decc035af4157ec8 Mon Sep 17 00:00:00 2001
+From: timfox <timfox@outlook.com>
+Date: Wed, 16 Dec 2026 02:35:19 -0800
+Subject: [PATCH] Lost Coast .357 kicks up sand where the bullet lands: look
+ down at the beach and press R
+
+---
+ dlls/python.cpp | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/dlls/python.cpp b/dlls/python.cpp
+index ca871ab2..0f3bbb79 100644
+--- a/dlls/python.cpp
++++ b/dlls/python.cpp
+@@ -230,6 +230,22 @@ void CPython::PrimaryAttack()
+ 			WRITE_BYTE( 1 );	// life in tenths of a second
+ 			WRITE_BYTE( 90 );	// decay / 10
+ 		MESSAGE_END();
++
++		// The beach is displacement terrain, which only exists in the standing-player hull,
++		// so the bullet's point trace passes through it. Find the ground with that hull
++		// (its underside is 36 units below the origin) and kick up sand where the shot lands.
++		const Vector vecShot = vecAiming + vecDir.x * gpGlobals->v_right + vecDir.y * gpGlobals->v_up;
++		const Vector vecFar = vecSrc + vecShot * 8192.0f;
++		const Vector vecHull( 0.0f, 0.0f, 36.0f );
++		TraceResult line, ground;
++		UTIL_TraceLine( vecSrc, vecFar, dont_ignore_monsters, m_pPlayer->edict(), &line );
++		UTIL_TraceHull( vecSrc + vecHull, vecFar + vecHull, ignore_monsters, human_hull, m_pPlayer->edict(), &ground );
++		if( !ground.fStartSolid && ground.flFraction < line.flFraction && ground.vecPlaneNormal.z > 0.5f )
++		{
++			const Vector vecHit = ground.vecEndPos - vecHull;
++			PARTICLE_EFFECT( vecHit + Vector( 0, 0, 2 ), Vector( 0.0f, 0.0f, 3.0f ), 102.0f, 14.0f );
++			ALERT( at_console, "*GameCube: tas sand hit %d %d %d\n", (int)vecHit.x, (int)vecHit.y, (int)vecHit.z );
++		}
+ 	}
+ #endif
+ 
+-- 
+2.53.0
+

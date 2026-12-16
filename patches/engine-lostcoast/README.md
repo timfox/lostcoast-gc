@@ -5,3 +5,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0002: the flashlight also lights static props (boats, the pier, rocks).
 - 0003: the flashlight on props follows the surface angle (N.L): faces turned to the beam are bright, grazing ones dim.
 - 0004: the .357 kicks when it fires and swings open when it reloads (the pinned-camera pose used to reset the gun to sequence 0, frame 0 on every draw). Pairs with game-code patch 0008 for the fire animation.
+- 0005: sand particles from bullet hits draw as sand-colored puffs (they were 1px additive dots, and pad replays drew none). Pairs with game-code patch 0009.
