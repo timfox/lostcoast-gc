@@ -5,3 +5,4 @@ Apply with `git am`. `scripts/build-lostcoastgc.sh` rebuilds the HLSDK archives 
 when a source or header there was added, removed or changed since they were built.
 - 0002: the flashlight drains in 45 seconds and recharges in about 8, like Half-Life 2 (was 2 minutes and 20 seconds).
 - 0003: the player spawns holding a real .357 (6 loaded, 12 in reserve), so R fires it (before, the gun on screen was only a picture).
+- 0004: no Half-Life 1 ammo icon next to the reserve count (it drew as a 0, so 12 rounds read as 120).

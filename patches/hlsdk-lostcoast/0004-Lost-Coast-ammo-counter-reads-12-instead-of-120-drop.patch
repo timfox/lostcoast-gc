@@ -1,0 +1,37 @@
+From 57acc8c8d031e4197ca40b2eb990dd0783e22305 Mon Sep 17 00:00:00 2001
+From: timfox <timfox@outlook.com>
+Date: Tue, 15 Dec 2026 23:18:52 -0800
+Subject: [PATCH] Lost Coast ammo counter reads 12 instead of 120: drop the HL1
+ ammo icon
+
+Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>
+---
+ cl_dll/ammo.cpp | 12 ++++++++----
+ 1 file changed, 8 insertions(+), 4 deletions(-)
+
+diff --git a/cl_dll/ammo.cpp b/cl_dll/ammo.cpp
+index 7213b9a1..eedd844a 100644
+--- a/cl_dll/ammo.cpp
++++ b/cl_dll/ammo.cpp
+@@ -941,10 +941,14 @@ int CHudAmmo::Draw( float flTime )
+ 			x = gHUD.DrawHudNumber( x, y, iFlags | DHN_3DIGITS, gWR.CountAmmo( pw->iAmmoType ), r, g, b );
+ 		}
+ 
+-		// Draw the ammo Icon
+-		int iOffset = ( m_pWeapon->rcAmmo.bottom - m_pWeapon->rcAmmo.top ) / 8;
+-		SPR_Set( m_pWeapon->hAmmo, r, g, b );
+-		SPR_DrawAdditive( 0, x, y - iOffset, &m_pWeapon->rcAmmo );
++		// Draw the ammo Icon. Not on Lost Coast: Half-Life 2 has none, and the
++		// HL1 icon lands against the reserve count and reads as an extra digit.
++		if( strcmp( gEngfuncs.pfnGetGameDirectory(), "lostcoast" ) )
++		{
++			int iOffset = ( m_pWeapon->rcAmmo.bottom - m_pWeapon->rcAmmo.top ) / 8;
++			SPR_Set( m_pWeapon->hAmmo, r, g, b );
++			SPR_DrawAdditive( 0, x, y - iOffset, &m_pWeapon->rcAmmo );
++		}
+ 	}
+ 
+ 	// Does weapon have seconday ammo?
+-- 
+2.53.0
+
