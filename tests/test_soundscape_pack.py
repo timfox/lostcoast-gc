@@ -51,6 +51,12 @@ class SoundscapePackTests(unittest.TestCase):
         # the hash the engine logged when the click was missing
         self.assertIn(0x16FCB695, got)
 
+    def test_revolver_shots_are_named(self):
+        _wave_b, name_b = sound_tables([(0, 100)] * len(GAME_SOUNDS), list(GAME_SOUNDS))
+        got = struct.unpack(f">{len(GAME_SOUNDS)}I", name_b)
+        for n in (2, 3):
+            self.assertIn(game_sound_hash(f"weapons/357/357_fire{n}.wav"), got)
+
 
 if __name__ == "__main__":
     unittest.main()

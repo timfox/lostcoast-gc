@@ -1,0 +1,42 @@
+From 83eedb52222cf3cb083b5590db61e6f4cfbc5cf2 Mon Sep 17 00:00:00 2001
+From: timfox <timfox@outlook.com>
+Date: Tue, 15 Dec 2026 23:51:41 -0800
+Subject: [PATCH] Lost Coast .357 gunshot is audible
+
+---
+ dlls/python.cpp | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/dlls/python.cpp b/dlls/python.cpp
+index 567187c0..df5158a9 100644
+--- a/dlls/python.cpp
++++ b/dlls/python.cpp
+@@ -91,6 +91,10 @@ void CPython::Precache( void )
+ 	PRECACHE_SOUND( "weapons/357_cock1.wav" );
+ 	PRECACHE_SOUND( "weapons/357_shot1.wav" );
+ 	PRECACHE_SOUND( "weapons/357_shot2.wav" );
++#if defined(__GAMECUBE__) && !CLIENT_DLL
++	PRECACHE_SOUND( "weapons/357/357_fire2.wav" );
++	PRECACHE_SOUND( "weapons/357/357_fire3.wav" );
++#endif
+ 
+ 	m_usFirePython = PRECACHE_EVENT( 1, "events/python.sc" );
+ }
+@@ -194,6 +198,14 @@ void CPython::PrimaryAttack()
+ 	Vector vecDir;
+ 	vecDir = m_pPlayer->FireBulletsPlayer( 1, vecSrc, vecAiming, VECTOR_CONE_1DEGREES, 8192, BULLET_PLAYER_357, 0, 0, m_pPlayer->pev, m_pPlayer->random_seed );
+ 
++#if defined(__GAMECUBE__) && !CLIENT_DLL
++	// The port never runs the client fire event, which is where HL1 plays the shot.
++	char dir[64];
++	GET_GAME_DIR( dir );
++	if( !strcmp( dir, "lostcoast" ))
++		EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_WEAPON, ( m_iClip & 1 ) ? "weapons/357/357_fire3.wav" : "weapons/357/357_fire2.wav", 1.0f, ATTN_NORM );
++#endif
++
+ 	int flags;
+ #if CLIENT_WEAPONS
+ 	flags = FEV_NOTHOST;
+-- 
+2.53.0
+
