@@ -17,3 +17,5 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0014: wading slows you down, to 65% speed in the deepest part of the cove's shallows, and you speed back up on the sand.
 - 0015: sliding along a wall holds you to normal run speed (320 units/s) instead of creeping up to 400.
 - 0016: jumping makes a sound when you come down: a thud on the sand, a splash in the cove. The game code only played a landing step after a hard fall.
+- 0017: Start pauses and resumes the game.
+- 0018: Y on the pause card inverts the up/down look (and no longer clicks the flashlight while paused).

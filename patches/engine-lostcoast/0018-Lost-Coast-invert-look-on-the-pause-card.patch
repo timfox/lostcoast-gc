@@ -1,0 +1,38 @@
+--- a/engine/client/input/in_keys.c
++++ b/engine/client/input/in_keys.c
+@@ -792,6 +792,24 @@
+ 	}
+ #endif
+ 
++#if XASH_GAMECUBE
++	/* Lost Coast: Y on the pause card inverts the C-stick's up/down look
++	 * (a negative joy_pitch), instead of clicking the flashlight. */
++	if( down && key == K_Y_BUTTON && cl.paused && cls.key_dest == key_game
++		&& cls.state == ca_active && !Q_stricmp( GI->gamefolder, "lostcoast" ))
++	{
++		if( keys[key].repeats == 0 )
++		{
++			const float pitch = -Cvar_VariableValue( "joy_pitch" );
++
++			keys[key].repeats = 1;
++			Cvar_SetValue( "joy_pitch", pitch );
++			Con_Reportf( "Xash3D GameCube: pause look %s\n", pitch < 0 ? "inverted" : "normal" );
++		}
++		return;
++	}
++#endif
++
+ #ifdef HACKS_RELATED_HLMODS
+ 	if(( cls.key_dest == key_game ) && ( cls.state == ca_cinematic ) && ( key != K_ESCAPE || !down ))
+ 	{
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -600,6 +600,8 @@
+ 		OSK_Fill( sx, sy, 0, 0, 640, 480, 0, 0, 0, 110 );
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
++		hint = Cvar_VariableValue( "joy_pitch" ) < 0 ? "Y  Look up/down: Inverted" : "Y  Look up/down: Normal";
++		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 326, hint, gold, OSK_FP );
+ 	}
+ 	if( GC_PadMissingNotice( ))
+ 		OSK_DrawNotice( sx, sy );
