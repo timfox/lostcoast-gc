@@ -1,0 +1,4 @@
+Engine changes for Lost Coast that are not on a pushed engine branch yet.
+Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) with `patch -p1`.
+
+- 0001: the flashlight (Y) casts a projected cone of light on the world.

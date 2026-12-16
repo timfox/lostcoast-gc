@@ -1,0 +1,105 @@
+--- a/engine/platform/gamecube/vid_gamecube.c
++++ b/engine/platform/gamecube/vid_gamecube.c
+@@ -17741,6 +17741,35 @@
+ }
+ #endif
+ 
++#if XASH_GC_LOSTCOAST
++/* This route skips CL_AddEntityEffects, so Y toggled EF_DIMLIGHT and nothing
++ * lit up. Keep one dlight at the eye while the player's flashlight is on; the
++ * GX world pass recognises the key and projects it as a cone. */
++#define GC_FLASHLIGHT_DLIGHT_KEY 0x47434652
++static void GC_UpdateFlashlightDlight( const vec3_t eye )
++{
++	static dlight_t *dl;
++	edict_t *player = ( SV_Active() && svgame.edicts && svs.maxclients >= 1 ) ? SV_EdictNum( 1 ) : NULL;
++
++	if( player && !player->free && FBitSet( player->v.effects, EF_DIMLIGHT ))
++	{
++		dl = CL_AllocDlight( GC_FLASHLIGHT_DLIGHT_KEY );
++		VectorCopy( eye, dl->origin );
++		dl->color.r = 150;
++		dl->color.g = 146;
++		dl->color.b = 132;
++		dl->radius = 640.0f;
++		dl->die = cl.time + 0.25f;
++	}
++	else if( dl )
++	{
++		if( dl->key == GC_FLASHLIGHT_DLIGHT_KEY )
++			memset( dl, 0, sizeof( *dl ));
++		dl = NULL;
++	}
++}
++#endif
++
+ qboolean GC_RenderNewGameWorldFrames( int count )
+ {
+ #if XASH_GAMECUBE
+@@ -18627,6 +18656,9 @@
+ 			&& GC_UseGxWorldDraw() )
+ 			CL_GameCubeLeanEmitBrushEntities();
+ 		GC_ProfMark( "render: lean entity emit" );
++#if XASH_GC_LOSTCOAST
++		GC_UpdateFlashlightDlight( rvp.vieworigin );
++#endif
+ 		ref.dllFuncs.GL_RenderFrame( &rvp );
+ 		GC_ProfMark( "render: GL_RenderFrame after world" );
+ 		GC_WatchdogMark( "newgame frame after GL_RenderFrame" );
+--- a/ref/gx/r_gx_worlddl.c
++++ b/ref/gx/r_gx_worlddl.c
+@@ -3999,6 +3999,8 @@
+  * software renderer: ( radius - dist ) light units on the 0..255 lightmap
+  * scale, times the light's colour. */
+ #define GC_WD_DLIGHT_CHUNKS	96
++#define GC_WD_FLASHLIGHT_KEY	0x47434652	/* vid_gamecube.c GC_FLASHLIGHT_DLIGHT_KEY */
++#define GC_WD_FLASHLIGHT_TAN	0.42f	/* tangent of the cone's half angle */
+ #define GC_WD_DLIGHT_TEXELS	15.0f	/* falloff radius in texels (edge texels stay 0) */
+ static u8 gc_wd_dl_falloff[32 * 32] __attribute__(( aligned( 32 )));
+ static GXTexObj gc_wd_dl_obj;
+@@ -4142,12 +4144,39 @@
+ 		GXColor kc;
+ 
+ 		memset( tm, 0, sizeof( tm ));
+-		tm[0][0] = k; tm[0][3] = 0.5f - l->origin[0] * k;
+-		tm[1][1] = k; tm[1][3] = 0.5f - l->origin[1] * k;
+-		GX_LoadTexMtxImm( tm, GX_TEXMTX6, GX_MTX2x4 );
+-		memset( tm, 0, sizeof( tm ));
+-		tm[0][2] = k; tm[0][3] = 0.5f - l->origin[2] * k;
+-		tm[1][3] = 0.5f;
++		if( l->key == GC_WD_FLASHLIGHT_KEY )
++		{
++			/* Spot: the radial texture projected down the view axis
++			 * (s/q, t/q with q = depth), times a linear fade to the range. */
++			const float ks = GC_WD_DLIGHT_TEXELS / ( 32.0f * GC_WD_FLASHLIGHT_TAN );
++			int a;
++
++			for( a = 0; a < 3; a++ )
++			{
++				tm[0][a] = 0.5f * RI.vforward[a] + ks * RI.vright[a];
++				tm[1][a] = 0.5f * RI.vforward[a] - ks * RI.vup[a];
++				tm[2][a] = RI.vforward[a];
++			}
++			for( a = 0; a < 3; a++ )
++				tm[a][3] = -DotProduct( tm[a], l->origin );
++			GX_SetTexCoordGen( GX_TEXCOORD1, GX_TG_MTX3x4, GX_TG_POS, GX_TEXMTX6 );
++			GX_LoadTexMtxImm( tm, GX_TEXMTX6, GX_MTX3x4 );
++			memset( tm, 0, sizeof( tm ));
++			for( a = 0; a < 3; a++ )
++				tm[0][a] = RI.vforward[a] * k;
++			tm[0][3] = 0.5f - DotProduct( RI.vforward, l->origin ) * k;
++			tm[1][3] = 0.5f;
++		}
++		else
++		{
++			GX_SetTexCoordGen( GX_TEXCOORD1, GX_TG_MTX2x4, GX_TG_POS, GX_TEXMTX6 );
++			tm[0][0] = k; tm[0][3] = 0.5f - l->origin[0] * k;
++			tm[1][1] = k; tm[1][3] = 0.5f - l->origin[1] * k;
++			GX_LoadTexMtxImm( tm, GX_TEXMTX6, GX_MTX2x4 );
++			memset( tm, 0, sizeof( tm ));
++			tm[0][2] = k; tm[0][3] = 0.5f - l->origin[2] * k;
++			tm[1][3] = 0.5f;
++		}
+ 		GX_LoadTexMtxImm( tm, GX_TEXMTX7, GX_MTX2x4 );
+ 		kc.r = (u8)( l->color.r * lum );
+ 		kc.g = (u8)( l->color.g * lum );
