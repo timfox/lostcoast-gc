@@ -1,0 +1,143 @@
+--- a/ref/gx/r_gx_world.c
++++ b/ref/gx/r_gx_world.c
+@@ -7999,6 +7999,28 @@
+  * stand on. A light record marked 2 (byte 9) is baked at half scale and
+  * drawn x2, like the world. */
+ static int gc_prop_tev_x2 = -1;
++#if XASH_GC_LOSTCOAST
++/* The player's flashlight on props. The world's cone is a projected pass
++ * (r_gx_worlddl.c); props take a spot at the eye, computed per vertex in the
++ * alpha channel and added as texture x alpha by one more TEV stage. It has no
++ * N.L: the normals rebuilt at bake time face inward on most models. */
++#define GC_PROP_FLASHLIGHT_KEY 0x47434652	/* vid_gamecube.c GC_FLASHLIGHT_DLIGHT_KEY */
++static int gc_prop_flash = -1;	/* what the channels are set up for */
++static qboolean R_GXPropFlashlightOn( void )
++{
++	int i;
++
++	if( r_gx_mirror || !gp_dlights || !gp_cl )
++		return false;
++	for( i = 0; i < MAX_DLIGHTS; i++ )
++	{
++		if( gp_dlights[i].key == GC_PROP_FLASHLIGHT_KEY && gp_dlights[i].die >= gp_cl->time
++			&& gp_dlights[i].radius > 1.0f )
++			return true;
++	}
++	return false;
++}
++#endif
+ /* Piece header byte 1, bit 0: the piece's vertices carry baked light, 13
+  * bytes each (position, RGB8, s, t), no normal. MOHAA world meshes (terrain,
+  * curved patches, soups): their light is MOHAA's own lightmap and vertex
+@@ -8129,6 +8151,42 @@
+ 		const GXColor white = { 255, 255, 255, 255 };
+ 		GXLightObj lo;
+ 
++#if XASH_GC_LOSTCOAST
++		int spot = 0;
++
++		if( R_GXPropFlashlightOn() )
++		{
++			/* cos of the world cone's half angle (tangent 0.42) */
++			const float edge = 0.922f;
++			const GXColor beam = { 0, 0, 0, 230 };
++
++			memset( &lo, 0, sizeof( lo ));
++			GX_InitLightColor( &lo, beam );
++			/* eye and view axis in the space the props' matrix maps to */
++			{
++				const float *e = RI.rvp.vieworigin, *f = RI.vforward;
++				float pos[3], dir[3];
++				int r;
++
++				for( r = 0; r < 3; r++ )
++				{
++					pos[r] = mv[r][0] * e[0] + mv[r][1] * e[1] + mv[r][2] * e[2] + mv[r][3];
++					dir[r] = mv[r][0] * f[0] + mv[r][1] * f[1] + mv[r][2] * f[2];
++				}
++				GX_InitLightPos( &lo, pos[0], pos[1], pos[2] );
++				GX_InitLightDir( &lo, dir[0], dir[1], dir[2] );
++			}
++			GX_InitLightAttn( &lo, -edge / ( 1.0f - edge ), 1.0f / ( 1.0f - edge ), 0.0f,
++				1.0f, 0.0f, 3.0f / ( 640.0f * 640.0f ));
++			GX_LoadLightObj( &lo, GX_LIGHT2 );
++			spot = 1;
++		}
++		if( gc_prop_flash != spot )
++		{
++			gc_prop_flash = spot;
++			gc_prop_lit_mode = -1;
++		}
++#endif
+ 		/* Normals through the instance's rotation and the view; the two
+ 		 * directions are in view space, a long way off. */
+ 		GX_LoadNrmMtxImm( out, GX_PNMTX0 );
+@@ -8174,6 +8232,16 @@
+ 			gc_prop_lit_mode = 1;
+ 		}
+ 		GX_SetChanAmbColor( GX_COLOR0A0, base );
++#if XASH_GC_LOSTCOAST
++		if( spot )
++		{
++			const GXColor dark = { 0, 0, 0, 0 };
++
++			GX_SetChanCtrl( GX_ALPHA0, GX_ENABLE, GX_SRC_REG, GX_SRC_REG,
++				GX_LIGHT2, GX_DF_NONE, GX_AF_SPOT );
++			GX_SetChanAmbColor( GX_ALPHA0, dark );
++		}
++#endif
+ 		col = white;
+ 	}
+ 	else
+@@ -8191,8 +8259,16 @@
+ 		/* 0: x1. 1: x2 (record 2). 2: two channels, x2 (record 3). */
+ 		const int rec = ( gc_prop_vsize == 11 && gc_prop_cur_light ) ? gc_prop_cur_light[9] : 0;
+ 		const int x2 = rec == 3 ? 2 : rec == 2 ? 1 : 0;
++		int key = x2;
++#if XASH_GC_LOSTCOAST
++		const qboolean beam_stage = gc_prop_flash > 0 && gc_prop_vsize == 11 && gc_prop_cur_light;
++
++		/* the cached stage setup also depends on the flashlight */
++		if( beam_stage )
++			key += 4;
++#endif
+ 
+-		if( gc_prop_tev_x2 != x2 )
++		if( gc_prop_tev_x2 != key )
+ 		{
+ 			GX_SetTevColorIn( GX_TEVSTAGE0, GX_CC_ZERO, GX_CC_TEXC, GX_CC_RASC, GX_CC_ZERO );
+ 			GX_SetTevColorOp( GX_TEVSTAGE0, GX_TEV_ADD, GX_TB_ZERO, x2 == 1 ? GX_CS_SCALE_2 : GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV );
+@@ -8209,7 +8285,21 @@
+ 			}
+ 			else
+ 				GX_SetNumTevStages( 1 );
+-			gc_prop_tev_x2 = x2;
++#if XASH_GC_LOSTCOAST
++			if( beam_stage )
++			{
++				const u8 st = GX_TEVSTAGE0 + ( x2 == 2 ? 2 : 1 );
++
++				GX_SetNumTevStages( x2 == 2 ? 3 : 2 );
++				GX_SetTevDirect( st );
++				GX_SetTevOrder( st, GX_TEXCOORD0, GX_TEXMAP0, GX_COLOR0A0 );
++				GX_SetTevColorIn( st, GX_CC_ZERO, GX_CC_TEXC, GX_CC_RASA, GX_CC_CPREV );
++				GX_SetTevColorOp( st, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV );
++				GX_SetTevAlphaIn( st, GX_CA_ZERO, GX_CA_ZERO, GX_CA_ZERO, GX_CA_APREV );
++				GX_SetTevAlphaOp( st, GX_TEV_ADD, GX_TB_ZERO, GX_CS_SCALE_1, GX_TRUE, GX_TEVPREV );
++			}
++#endif
++			gc_prop_tev_x2 = key;
+ 		}
+ 	}
+ 	if( far_lod && !gc_prop_far_mem && !gc_prop_far_tried && gc_prop_far_size
+@@ -8329,7 +8419,9 @@
+ 		if( additive )
+ 		{
+ 			/* Half as much under the x2 stage: the same shaft either way. */
+-			const GXColor dim = { (u8)( gc_prop_tev_x2 > 0 ? 35 : 70 ), (u8)( gc_prop_tev_x2 > 0 ? 33 : 66 ), (u8)( gc_prop_tev_x2 > 0 ? 27 : 54 ), 255 };
++			const GXColor dim = { (u8)( ( gc_prop_tev_x2 & 3 ) > 0 ? 35 : 70 ), (u8)( ( gc_prop_tev_x2 & 3 ) > 0 ? 33 : 66 ), (u8)( ( gc_prop_tev_x2 & 3 ) > 0 ? 27 : 54 ),
++				/* alpha scales the flashlight: none on a light shaft */
++				gc_prop_tev_x2 >= 4 ? 0 : 255 };
+ 
+ 			GX_SetBlendMode( GX_BM_BLEND, GX_BL_ONE, GX_BL_ONE, GX_LO_NOOP );
+ 			GX_SetZMode( GX_TRUE, GX_LEQUAL, GX_FALSE );
