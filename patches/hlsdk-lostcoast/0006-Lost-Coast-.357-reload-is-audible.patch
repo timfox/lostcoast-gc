@@ -1,0 +1,75 @@
+From 70a8fd37761523fdfefc6301b9bcee532ebb8ec6 Mon Sep 17 00:00:00 2001
+From: timfox <timfox@outlook.com>
+Date: Wed, 16 Dec 2026 00:40:53 -0800
+Subject: [PATCH] Lost Coast .357 reload is audible
+
+---
+ dlls/python.cpp | 27 +++++++++++++++++++++++++++
+ dlls/weapons.h  |  3 +++
+ 2 files changed, 30 insertions(+)
+
+diff --git a/dlls/python.cpp b/dlls/python.cpp
+index df5158a9..f4c8a73d 100644
+--- a/dlls/python.cpp
++++ b/dlls/python.cpp
+@@ -94,6 +94,8 @@ void CPython::Precache( void )
+ #if defined(__GAMECUBE__) && !CLIENT_DLL
+ 	PRECACHE_SOUND( "weapons/357/357_fire2.wav" );
+ 	PRECACHE_SOUND( "weapons/357/357_fire3.wav" );
++	PRECACHE_SOUND( "weapons/357/357_reload1.wav" );
++	PRECACHE_SOUND( "weapons/357/357_spin1.wav" );
+ #endif
+ 
+ 	m_usFirePython = PRECACHE_EVENT( 1, "events/python.sc" );
+@@ -242,9 +244,34 @@ void CPython::Reload( void )
+ 	if( DefaultReload( PYTHON_MAX_CLIP, PYTHON_RELOAD, 2.0f, bUseScope ) )
+ 	{
+ 		m_flSoundDelay = 1.5f;
++#if defined(__GAMECUBE__) && !CLIENT_DLL
++		// HL1 times its reload sound on the client, which this port never runs.
++		char dir[64];
++		GET_GAME_DIR( dir );
++		if( !strcmp( dir, "lostcoast" ))
++			EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_ITEM, "weapons/357/357_reload1.wav", 1.0f, ATTN_NORM );
++#endif
+ 	}
+ }
+ 
++#if defined(__GAMECUBE__) && !CLIENT_DLL
++void CPython::ItemPostFrame( void )
++{
++	const BOOL wasReloading = m_fInReload;
++	const int clip = m_iClip;
++
++	CBasePlayerWeapon::ItemPostFrame();
++
++	if( wasReloading && !m_fInReload && m_iClip > clip )
++	{
++		char dir[64];
++		GET_GAME_DIR( dir );
++		if( !strcmp( dir, "lostcoast" ))
++			EMIT_SOUND( ENT( m_pPlayer->pev ), CHAN_ITEM, "weapons/357/357_spin1.wav", 1.0f, ATTN_NORM );
++	}
++}
++#endif
++
+ void CPython::WeaponIdle( void )
+ {
+ 	ResetEmptySound();
+diff --git a/dlls/weapons.h b/dlls/weapons.h
+index b87e64d1..a2d9bfe5 100644
+--- a/dlls/weapons.h
++++ b/dlls/weapons.h
+@@ -544,6 +544,9 @@ public:
+ 	void Holster( int skiplocal = 0 );
+ 	void Reload( void );
+ 	void WeaponIdle( void );
++#if defined(__GAMECUBE__) && !CLIENT_DLL
++	void ItemPostFrame( void );
++#endif
+ 	float m_flSoundDelay;
+ 
+ 	BOOL m_fInZoom;// don't save this. 
+-- 
+2.53.0
+

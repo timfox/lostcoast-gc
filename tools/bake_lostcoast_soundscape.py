@@ -50,10 +50,12 @@ RATE = 22050
 # Paths the game code emits on a weapon channel (lostcoast_npcs.cpp).
 # Weapon_SMG1.NPC_Single is the Combine soldier's shot. They occupy the
 # items/flashlight1.wav is the click for both flashlight on and off, and the
-# 357_fire pair is the player's revolver shot. They occupy
+# 357_fire pair is the player's revolver shot, 357_reload1 and 357_spin1 the
+# start and end of its reload. They occupy
 # the last slots of the wave table so the engine can find them by hash.
 GAME_SOUNDS = ("weapons/smg1/npc_smg1_fire1.wav", "items/flashlight1.wav",
-	"weapons/357/357_fire2.wav", "weapons/357/357_fire3.wav")
+	"weapons/357/357_fire2.wav", "weapons/357/357_fire3.wav",
+	"weapons/357/357_reload1.wav", "weapons/357/357_spin1.wav")
 # The loader refuses a pack past these (soundscape_gamecube.c).
 ENGINE_MAX_ENTS, ENGINE_MAX_RULES = 8, 48
 ENGINE_MAX_WAVES, ENGINE_MAX_REFS, ENGINE_MAX_NAMED = 48, 256, 8

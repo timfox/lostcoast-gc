@@ -7,3 +7,4 @@ when a source or header there was added, removed or changed since they were buil
 - 0003: the player spawns holding a real .357 (6 loaded, 12 in reserve), so R fires it (before, the gun on screen was only a picture).
 - 0004: no Half-Life 1 ammo icon next to the reserve count (it drew as a 0, so 12 rounds read as 120).
 - 0005: the .357 plays its Half-Life 2 gunshot (before, it fired in silence). Needs the soundscape pack rebaked with `tools/bake_lostcoast_soundscape.py`.
+- 0006: the .357 reload is audible: the cylinder opens when you press X and spins shut when the rounds are in (before, it reloaded in silence). Needs the soundscape pack rebaked.
