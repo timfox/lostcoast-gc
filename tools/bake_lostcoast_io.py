@@ -108,6 +108,13 @@ def bake(bsp: Path, out: Path) -> None:
 			kind = "ent"
 		elif kind in ("once", "multi", "look") and not outs:
 			continue
+		# A trigger the player does not touch (spawnflag 1 "clients" off:
+		# the gun bolt's, which only its physbox sets off) keeps its outputs
+		# for the game entity that stands in for what does touch it.
+		if kind in ("once", "multi") and not int(e.get("spawnflags", "0") or 0) & 1:
+			if not name:
+				continue
+			kind = "ent"
 		flags = 1 if e.get("StartDisabled", "0") == "1" else 0
 		a = b = 0.0
 		extra = ""
