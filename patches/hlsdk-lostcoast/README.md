@@ -2,5 +2,5 @@
 
 Patches for the engine checkout's `3rdparty/hlsdk-portable` (on top of `52262e60`).
 Apply with `git am`. `scripts/build-lostcoastgc.sh` rebuilds the HLSDK archives by itself
-when a source or header there is newer than them.
+when a source or header there was added, removed or changed since they were built.
 - 0002: the flashlight drains in 45 seconds and recharges in about 8, like Half-Life 2 (was 2 minutes and 20 seconds).

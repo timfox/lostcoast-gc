@@ -107,20 +107,24 @@ if (( ! ISO_ONLY )); then
 				cp -a "$ENGINE_HLSDK_VALVE/." "$ENGINE_HLSDK_LC/"
 			fi
 		fi
-		# An existing archive is only good until the game code changes.
+		# An existing archive is only good for the sources it was built from.
+		# Compare names and contents, not timestamps: a deleted file, or one
+		# restored with an older date, has no file newer than the archive.
 		hlsdk_dir="${HLSDK_PORTABLE_DIR:-$LCGC_ENGINE/3rdparty/hlsdk-portable}"
-		hlsdk_newer=""
-		for d in dlls cl_dll pm_shared game_shared common engine public; do
-			[[ -d "$hlsdk_dir/$d" ]] || continue
-			for a in dlls/libhl_gamecube_ppc.a cl_dlls/libclient_gamecube_ppc.a; do
-				hlsdk_newer="$(find -L "$hlsdk_dir/$d" -type f \
-					\( -name '*.c' -o -name '*.cpp' -o -name '*.h' \) \
-					-newer "$ENGINE_HLSDK_LC/$a" -print -quit)"
-				[[ -n "$hlsdk_newer" ]] && break 2
-			done
-		done
-		if [[ -n "$hlsdk_newer" ]]; then
-			echo "==> game code changed (${hlsdk_newer#"$hlsdk_dir"/}); rebuilding HLSDK"
+		hlsdk_stamp="$ENGINE_HLSDK_LC/.lostcoast-sources.md5"
+		hlsdk_manifest() {
+			( cd "$hlsdk_dir" || exit 1
+			  dirs=()
+			  for d in dlls cl_dll pm_shared game_shared common engine public; do
+				[[ -d "$d" ]] && dirs+=("$d")
+			  done
+			  (( ${#dirs[@]} )) || exit 0
+			  find -L "${dirs[@]}" -type f \( -name '*.c' -o -name '*.cpp' -o -name '*.h' \) -print0 \
+				| LC_ALL=C sort -z | xargs -0 -r md5sum )
+		}
+		hlsdk_now="$(hlsdk_manifest)"
+		if [[ ! -f "$hlsdk_stamp" || "$hlsdk_now" != "$(cat "$hlsdk_stamp")" ]]; then
+			echo "==> game code changed; rebuilding HLSDK"
 			(
 				cd "$LCGC_ENGINE"
 				if git rev-parse --show-toplevel >/dev/null 2>&1; then
@@ -141,6 +145,8 @@ if (( ! ISO_ONLY )); then
 				HLSDK_GAMECUBE_BRANCH="${branch:-as-is}" HLSDK_GAMECUBE_GAMEDIR=lostcoast \
 					bash scripts/hlsdk-gamecube-build.sh
 			)
+			# Only reached when the rebuild succeeded (set -e).
+			printf '%s\n' "$hlsdk_now" > "$hlsdk_stamp"
 		fi
 	fi
 
