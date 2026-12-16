@@ -1,0 +1,48 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -565,6 +565,10 @@
+ }
+ #endif
+ 
++#if XASH_GAMECUBE
++int GC_LocalPlayerDeadflag( void );
++#endif
++
+ /*
+ =============
+ OSK_Draw
+@@ -603,6 +607,17 @@
+ 		hint = Cvar_VariableValue( "joy_pitch" ) < 0 ? "Y  Look up/down: Inverted" : "Y  Look up/down: Normal";
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 326, hint, gold, OSK_FP );
+ 	}
++	// dead, fallen, and past the point where a press reloads the beach
++	if( !cl.paused && cls.key_dest == key_game && cls.state == ca_active
++		&& GC_LocalPlayerDeadflag() == DEAD_RESPAWNABLE
++		&& !Q_stricmp( GI->gamefolder, "lostcoast" ))
++	{
++		const char *title = "YOU DIED", *hint = "Press A to continue";
++
++		OSK_Fill( sx, sy, 0, 0, 640, 480, 0, 0, 0, 90 );
++		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
++		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
++	}
+ 	if( GC_PadMissingNotice( ))
+ 		OSK_DrawNotice( sx, sy );
+ 	gc_osk_open.value = ( osk.enable && osk_enable.value ) ? 1.0f : 0.0f;
+--- a/engine/server/sv_game.c
++++ b/engine/server/sv_game.c
+@@ -8526,3 +8526,14 @@
+ 
+ 	return true;
+ }
++
++#if XASH_GAMECUBE
++/* Lost Coast death card: clientdata does not carry deadflag on the local map
++ * route, so the client asks the listen server for player 1's. */
++int GC_LocalPlayerDeadflag( void )
++{
++	if( sv.state != ss_active || !svgame.edicts || svgame.numEntities < 2 )
++		return 0;
++	return svgame.edicts[1].v.deadflag;
++}
++#endif
