@@ -27,3 +27,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0027: pausing silences the beach. Ambient sounds (gulls, surf one-shots) and game sounds hold while paused and carry on at resume.
 - 0028: pausing holds an actor's voice line. It stops with the pause screen and carries on from the same word at resume (it used to keep reading underneath).
 - 0029: unplugging the controller pauses the game. It stays paused when the controller comes back, until Start is pressed.
+- 0030: X on the pause card restarts the beach. It asks once ("Press again to restart"); any other button takes the question back.

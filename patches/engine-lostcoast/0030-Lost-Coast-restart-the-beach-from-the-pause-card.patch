@@ -1,0 +1,93 @@
+Subject: [PATCH] Lost Coast: restart the beach from the pause card
+
+The pause card had no way to start over. X on the card asks once and a
+second X reloads the beach. Any other button takes the question back.
+---
+--- a/engine/client/input/in_keys.c
++++ b/engine/client/input/in_keys.c
+@@ -728,6 +728,18 @@
+ }
+ 
+ 
++#if XASH_GAMECUBE
++/* Lost Coast: one X on the pause card asks, a second X restarts the beach. */
++static qboolean gc_restart_armed;
++
++qboolean GC_PauseRestartArmed( void )
++{
++	if( !cl.paused )
++		gc_restart_armed = false; // resumed, or the map reloaded
++	return gc_restart_armed;
++}
++#endif
++
+ /*
+ ===================
+ Key_Event
+@@ -774,6 +786,36 @@
+ 	}
+ #endif
+ 
++#if XASH_GAMECUBE
++	/* Lost Coast: X on the pause card restarts the beach, on the second press.
++	 * Any other button takes the question back. */
++	if( down && cl.paused && cls.key_dest == key_game
++		&& cls.state == ca_active && !Q_stricmp( GI->gamefolder, "lostcoast" ))
++	{
++		if( key != K_X_BUTTON )
++			gc_restart_armed = false;
++		else
++		{
++			if( keys[key].repeats == 0 )
++			{
++				keys[key].repeats = 1;
++				if( gc_restart_armed )
++				{
++					gc_restart_armed = false;
++					Cbuf_AddText( "reload\n" );
++					Con_Reportf( "Xash3D GameCube: pause restart confirmed\n" );
++				}
++				else
++				{
++					gc_restart_armed = true;
++					Con_Reportf( "Xash3D GameCube: pause restart armed\n" );
++				}
++			}
++			return;
++		}
++	}
++#endif
++
+ #if XASH_GAMECUBE
+ 	/* Lost Coast: the retail menu cannot draw over the world (its textures are
+ 	 * given up for the map), so Start used to land in an invisible menu with
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -567,6 +567,7 @@
+ 
+ #if XASH_GAMECUBE
+ int GC_LocalPlayerDeadflag( void );
++qboolean GC_PauseRestartArmed( void );
+ #endif
+ 
+ /*
+@@ -581,6 +582,10 @@
+ 	static const rgba_t gold = { 255, 176, 0, 255 };
+ 	static const rgba_t dim = { 255, 176, 0, 170 };
+ 	static const rgba_t white = { 255, 255, 255, 255 };
++#if XASH_GAMECUBE
++	static const rgba_t red = { 255, 80, 60, 255 };
++	const qboolean restart_armed = GC_PauseRestartArmed();
++#endif
+ 	const float sx = refState.width / 640.0f, sy = refState.height / 480.0f;
+ 	const int width = OSK_COLS * ( OSK_CELL + OSK_GAP ) - OSK_GAP + OSK_PAD * 2;
+ 	const int rows = OSK_ROWS + 1;
+@@ -655,6 +660,8 @@
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
+ 			hint = Cvar_VariableValue( "joy_pitch" ) < 0 ? "Y  Look up/down: Inverted" : "Y  Look up/down: Normal";
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 326, hint, gold, OSK_FP );
++			hint = restart_armed ? "X  Press again to restart" : "X  Restart the beach";
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 366, hint, restart_armed ? red : gold, OSK_FP );
+ 		}
+ 	}
+ 	// dead, fallen, and past the point where a press reloads the beach
