@@ -1,0 +1,20 @@
+Subject: [PATCH] Lost Coast: one PAUSED on the pause card
+
+The stock engine pause logo drew at screen center, showing through as a faint
+second PAUSED under the pause card title. Skip it for Lost Coast.
+---
+--- a/engine/client/dll_int/cl_game.c
++++ b/engine/client/dll_int/cl_game.c
+@@ -1266,7 +1266,12 @@
+ 		CL_DrawCrosshair ();
+ 		CL_DrawCenterPrint ();
+ 		clgame.dllFuncs.pfnRedraw( cl.time, cl.intermission );
++#if XASH_GAMECUBE
++		/* Lost Coast draws its own pause card; the stock logo would show through under its title */
++		if( showpause.value && Q_stricmp( GI->gamefolder, "lostcoast" ))
++#else
+ 		if( showpause.value )
++#endif
+ 		{
+ 			if( !cls.pauseIcon )
+ 				cls.pauseIcon = SCR_LoadPauseIcon();
