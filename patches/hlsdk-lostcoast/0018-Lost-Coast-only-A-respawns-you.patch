@@ -1,0 +1,18 @@
+--- a/dlls/player.cpp
++++ b/dlls/player.cpp
+@@ -1386,12 +1386,13 @@
+ 	int iRespawnButtons = pev->button & ~IN_SCORE;
+ #if defined(__GAMECUBE__)
+ 	{
+-		// L is the zoom in Lost Coast: it must not hold back the prompt or respawn the player
++		// Lost Coast asks for A: firing, reloading, crouching or zooming
++		// must not hold back the prompt or respawn the player
+ 		char dir[64];
+ 
+ 		GET_GAME_DIR( dir );
+ 		if( !strcmp( dir, "lostcoast" ))
+-			iRespawnButtons &= ~IN_ATTACK2;
++			iRespawnButtons &= IN_JUMP;
+ 	}
+ #endif
+ 	BOOL fAnyButtonDown = ( iRespawnButtons != 0 );

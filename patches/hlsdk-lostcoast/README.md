@@ -19,3 +19,4 @@ when a source or header there was added, removed or changed since they were buil
 - 0015: holding L zooms the view in like Half-Life 2's suit zoom and letting go zooms back out (before, L did nothing with the .357). Needs engine patch 0022.
 - 0016: you can fire and reload while holding L to zoom (before, the .357 took L for alt fire, so R and X did nothing until you let go). Goes on top of 0015.
 - 0017: L is ignored by the death screen (before, holding L kept "Press A to continue" from coming up, and tapping L respawned you).
+- 0018: only A continues from the death card. R, X and Z used to reload the beach too, and holding R or Z as you died kept the card from appearing.
