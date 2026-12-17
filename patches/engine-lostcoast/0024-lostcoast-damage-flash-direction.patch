@@ -1,0 +1,85 @@
+Subject: [PATCH] Lost Coast the red hit flash points at the attacker
+
+All four edges flashed for every hit. Only the edge facing the attacker does
+now: top for in front, bottom for behind, left or right for the sides. A hit
+with no attacker, like a fall, still flashes all four.
+---
+--- a/engine/server/sv_game.c
++++ b/engine/server/sv_game.c
+@@ -8551,6 +8551,37 @@
+ 	return Q_max( svgame.edicts[1].v.health, 0.0f );
+ }
+ 
++/* damage flash: which side of player 1 the last hit came from. 0 front,
++ * 1 right, 2 behind, 3 left; -1 when nobody did it (a fall or drowning names
++ * the world as the inflictor). The pain arrows read the same field, so it is
++ * left as it is. */
++int GC_LocalPlayerHurtSide( void )
++{
++	edict_t *player, *other;
++	float dx, dy, rel;
++
++	if( sv.state != ss_active || !svgame.edicts || svgame.numEntities < 2 )
++		return -1;
++	player = &svgame.edicts[1];
++	other = player->v.dmg_inflictor;
++	if( !other || other->free || other == player || other == svgame.edicts )
++		return -1;
++	dx = other->v.origin[0] + 0.5f * ( other->v.mins[0] + other->v.maxs[0] ) - player->v.origin[0];
++	dy = other->v.origin[1] + 0.5f * ( other->v.mins[1] + other->v.maxs[1] ) - player->v.origin[1];
++	if( dx * dx + dy * dy < 16.0f * 16.0f )
++		return -1;
++	rel = atan2( dy, dx ) * ( 180.0 / M_PI ) - player->v.v_angle[YAW];
++	while( rel > 180.0f ) rel -= 360.0f;
++	while( rel < -180.0f ) rel += 360.0f;
++	if( rel >= -45.0f && rel <= 45.0f )
++		return 0;
++	if( rel > -135.0f && rel < -45.0f )
++		return 1;
++	if( rel > 45.0f && rel < 135.0f )
++		return 3;
++	return 2;
++}
++
+ int GC_LocalPlayerDeadflag( void )
+ {
+ 	if( sv.state != ss_active || !svgame.edicts || svgame.numEntities < 2 )
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -602,7 +602,9 @@
+ 		&& !Q_stricmp( GI->gamefolder, "lostcoast" ))
+ 	{
+ 		extern float GC_LocalPlayerHealth( void );
++		extern int GC_LocalPlayerHurtSide( void );
+ 		static float last_health = -1.0f, peak;
++		static int side = -1;
+ 		static double hit_time;
+ 		const float health = GC_LocalPlayerHealth();
+ 		float left_alpha = 0.0f;
+@@ -616,6 +618,7 @@
+ 			peak = Q_max( left_alpha, Q_min( 70.0f + 3.0f * ( last_health - health ), 190.0f ));
+ 			hit_time = cl.time;
+ 			left_alpha = peak;
++			side = GC_LocalPlayerHurtSide();
+ 		}
+ 		last_health = health;
+ 		if( left_alpha >= 1.0f )
+@@ -628,10 +631,14 @@
+ 				const int t = band * 12;
+ 				const byte k = (byte)( left_alpha / 4.0f );
+ 
+-				OSK_Fill( sx, sy, 0, 0, 640, t, 190, 0, 0, k );
+-				OSK_Fill( sx, sy, 0, 480 - t, 640, t, 190, 0, 0, k );
+-				OSK_Fill( sx, sy, 0, t, t, 480 - 2 * t, 190, 0, 0, k );
+-				OSK_Fill( sx, sy, 640 - t, t, t, 480 - 2 * t, 190, 0, 0, k );
++				if( side < 0 || side == 0 )
++					OSK_Fill( sx, sy, 0, 0, 640, t, 190, 0, 0, k );
++				if( side < 0 || side == 2 )
++					OSK_Fill( sx, sy, 0, 480 - t, 640, t, 190, 0, 0, k );
++				if( side < 0 || side == 3 )
++					OSK_Fill( sx, sy, 0, side < 0 ? t : 0, t, side < 0 ? 480 - 2 * t : 480, 190, 0, 0, k );
++				if( side < 0 || side == 1 )
++					OSK_Fill( sx, sy, 640 - t, side < 0 ? t : 0, t, side < 0 ? 480 - 2 * t : 480, 190, 0, 0, k );
+ 			}
+ 		}
+ 	}
