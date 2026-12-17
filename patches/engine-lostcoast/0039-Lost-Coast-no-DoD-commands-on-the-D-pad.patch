@@ -1,0 +1,16 @@
+--- a/engine/platform/gamecube/in_gamecube.c
++++ b/engine/platform/gamecube/in_gamecube.c
+@@ -320,7 +320,12 @@
+ 
+ 		/* Always: a config.cfg from an older layout must not leave A on
+ 		 * back or attack. gamecube_pad.cfg (below) is the place to rebind. */
+-		Key_SetBinding( bind->key, bind->binding );
++		/* The D-pad binds are Day of Defeat server commands. Lost Coast has one
++		 * weapon and no scoreboard; its pause card reads the D-pad itself. */
++		if( GI && !Q_stricmp( GI->gamefolder, "lostcoast" )
++			&& !Q_strncmp( bind->binding, "dod_", 4 ))
++			Key_SetBinding( bind->key, "" );
++		else Key_SetBinding( bind->key, bind->binding );
+ 		applied++;
+ 	}
+ 
