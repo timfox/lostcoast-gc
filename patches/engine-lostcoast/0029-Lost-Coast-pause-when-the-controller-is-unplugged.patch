@@ -1,0 +1,49 @@
+Subject: [PATCH] Lost Coast pauses when the controller is unplugged
+
+The disconnect notice came up but the game kept running behind it. It now
+pauses, stays paused when the controller comes back, and resumes on Start.
+---
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -648,10 +648,14 @@
+ 		const char *title = "PAUSED", *hint = "Press Start to resume";
+ 
+ 		OSK_Fill( sx, sy, 0, 0, 640, 480, 0, 0, 0, 110 );
+-		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
+-		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
+-		hint = Cvar_VariableValue( "joy_pitch" ) < 0 ? "Y  Look up/down: Inverted" : "Y  Look up/down: Normal";
+-		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 326, hint, gold, OSK_FP );
++		// the "controller disconnected" box takes the card's place until a pad is back
++		if( !GC_PadMissingNotice( ))
++		{
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
++			hint = Cvar_VariableValue( "joy_pitch" ) < 0 ? "Y  Look up/down: Inverted" : "Y  Look up/down: Normal";
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 326, hint, gold, OSK_FP );
++		}
+ 	}
+ 	// dead, fallen, and past the point where a press reloads the beach
+ 	if( !cl.paused && cls.key_dest == key_game && cls.state == ca_active
+@@ -665,7 +669,22 @@
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
+ 	}
+ 	if( GC_PadMissingNotice( ))
++	{
++		/* Lost Coast: pulling the controller pauses the game. It stays paused
++		 * when the controller comes back, until the player presses Start. */
++		static double next_try;
++
++		if( !cl.paused && cls.key_dest == key_game && cls.state == ca_active
++			&& !cl.background && !Q_stricmp( GI->gamefolder, "lostcoast" )
++			&& ( host.realtime >= next_try || host.realtime < next_try - 1.0 ))
++		{
++			// the pause command is a toggle: give it time to land before asking again
++			next_try = host.realtime + 1.0;
++			Cbuf_AddText( "pause\n" );
++			Con_Reportf( "Xash3D GameCube: controller unplugged, pausing\n" );
++		}
+ 		OSK_DrawNotice( sx, sy );
++	}
+ 	gc_osk_open.value = ( osk.enable && osk_enable.value ) ? 1.0f : 0.0f;
+ #endif
+ 	if( !osk.enable || !osk_enable.value )

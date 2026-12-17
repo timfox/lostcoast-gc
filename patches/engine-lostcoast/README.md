@@ -26,3 +26,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0023: getting hurt flashes the edges of the screen red, stronger for a bigger hit, fading out in under a second. Damage used to change only the health number.
 - 0027: pausing silences the beach. Ambient sounds (gulls, surf one-shots) and game sounds hold while paused and carry on at resume.
 - 0028: pausing holds an actor's voice line. It stops with the pause screen and carries on from the same word at resume (it used to keep reading underneath).
+- 0029: unplugging the controller pauses the game. It stays paused when the controller comes back, until Start is pressed.
