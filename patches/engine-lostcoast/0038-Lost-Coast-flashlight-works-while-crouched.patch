@@ -1,0 +1,15 @@
+--- a/engine/platform/gamecube/in_gamecube.c
++++ b/engine/platform/gamecube/in_gamecube.c
+@@ -353,8 +353,10 @@
+ 			if( Sys_CheckParm( "-gcprofile" ))
+ 				Con_Reportf( "Xash3D GameCube: pad press %s -> %s key_dest=%d\n",
+ 					btn->gc_name, Key_KeynumToString( btn->key ), cls.key_dest );
+-			/* Z held + Y opens chat. Y alone stays impulse 100: the DoD voice menu. */
+-			if( btn->key == K_Y_BUTTON && ( held & PAD_TRIGGER_Z ) && cls.key_dest == key_game )
++			/* Z held + Y opens chat. Y alone stays impulse 100: the DoD voice menu.
++			 * Lost Coast is single player: Y while crouched is the flashlight. */
++			if( btn->key == K_Y_BUTTON && ( held & PAD_TRIGGER_Z ) && cls.key_dest == key_game
++				&& Q_stricmp( GI->gamefolder, "lostcoast" ))
+ 			{
+ 				Cbuf_AddText( "messagemode\n" );
+ 				continue;

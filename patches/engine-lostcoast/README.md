@@ -35,3 +35,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0035: the pause card says when the look settings won't be kept: no memory card in slot A, a full card, or a failed save.
 - 0036: the stock engine "paused" logo is skipped, so the pause card shows one PAUSED instead of a faint second one under the title.
 - 0037: the red hit flash is hidden while paused. Game time stops, so pausing right after a hit used to leave the flash frozen at full strength over the pause card; it finishes fading after resume.
+- 0038: Y turns the flashlight on while crouched. Z+Y used to open the multiplayer chat keyboard, which stopped the game.
