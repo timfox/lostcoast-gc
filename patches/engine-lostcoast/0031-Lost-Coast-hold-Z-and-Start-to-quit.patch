@@ -1,0 +1,36 @@
+--- a/engine/platform/gamecube/in_gamecube.c
++++ b/engine/platform/gamecube/in_gamecube.c
+@@ -1143,6 +1143,8 @@
+ 	 * swissquit auto-path covers -gcmap; this covers hangs / retail menu boots. */
+ 	{
+ 		static qboolean gc_zstart_quit_latched;
++		static double gc_zstart_since = -1.0;
++		qboolean chord_down = false;
+ 		int p;
+ 		u16 chord;
+ 
+@@ -1153,12 +1155,24 @@
+ 				chord = gc_pad[p].button;
+ 				if(( chord & PAD_TRIGGER_Z ) && ( chord & PAD_BUTTON_START ))
+ 				{
++					chord_down = true;
++					/* Lost Coast: Z is crouch and Start is pause, so pausing while
++					 * crouched must not quit. Quitting takes a two-second hold. */
++					if( !Q_stricmp( GI->gamefolder, "lostcoast" ))
++					{
++						if( gc_zstart_since < 0.0 || host.realtime < gc_zstart_since )
++							gc_zstart_since = host.realtime;
++						if( host.realtime - gc_zstart_since < 2.0 )
++							break;
++					}
+ 					gc_zstart_quit_latched = true;
+ 					Con_Reportf( "Xash3D GameCube: Z+Start → quit to Swiss\n" );
+ 					GCube_AppendSwissEvidence( "operator quit Z+Start" );
+ 					Sys_Quit( "Z+Start swiss return" );
+ 				}
+ 			}
++			if( !chord_down )
++				gc_zstart_since = -1.0;
+ 		}
+ 	}
+ 	GCube_PollSwissQuit();
