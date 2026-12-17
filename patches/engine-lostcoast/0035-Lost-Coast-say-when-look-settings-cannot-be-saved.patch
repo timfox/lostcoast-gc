@@ -1,0 +1,74 @@
+Subject: [PATCH] Lost Coast: say when look settings cannot be saved
+
+The pause card shows a red line when slot A has no memory card, or when the
+last save of the look settings failed. It used to fail silently.
+---
+--- a/engine/platform/gamecube/card_gamecube.c
++++ b/engine/platform/gamecube/card_gamecube.c
+@@ -318,6 +318,34 @@
+ 	GC_CardResult( st, "formatted and saved" );
+ }
+ 
++/* Lost Coast: what the pause card says when the look settings cannot be kept, or NULL. The slot is probed once a second
++ * while the card is up, so pulling or inserting a memory card changes the line. */
++static gc_card_status_t gc_look_save = GC_CARD_OK;
++
++const char *GC_LookSettingsWarning( void )
++{
++	static double next_probe;
++	static qboolean empty;
++
++	if( host.realtime >= next_probe || host.realtime < next_probe - 1.0 )
++	{
++		s32 mem = 0, sect = 0, ret = CARD_ProbeEx( CARD_SLOTA, &mem, &sect );
++
++		next_probe = host.realtime + 1.0;
++		if( ret != CARD_ERROR_BUSY )
++			empty = ret == CARD_ERROR_NOCARD || ret == CARD_ERROR_WRONGDEVICE;
++	}
++	if( empty )
++		return "No memory card: settings not saved";
++	switch( gc_look_save )
++	{
++	case GC_CARD_OK: case GC_CARD_NO_CARD: return NULL;
++	case GC_CARD_NO_SPACE: return "Memory card full: settings not saved";
++	case GC_CARD_NEEDS_FORMAT: return "Memory card unreadable: not saved";
++	default: return "Could not save to the memory card";
++	}
++}
++
+ /* Lost Coast: look speed and invert are set on the pause card. Read them back once the beach is up (after the default
+  * pad config has run), and save them a second after the player last changed them. Called every frame. */
+ void GC_LookSettingsFrame( void )
+@@ -357,7 +385,8 @@
+ 	/* one try per change: with no card in the slot this must not probe every frame */
+ 	kept_yaw = yaw;
+ 	kept_pitch = pitch;
+-	GC_CardResult( GC_CardSave(), "saved" );
++	gc_look_save = GC_CardSave();
++	GC_CardResult( gc_look_save, "saved" );
+ }
+ 
+ void GC_CardInit( void )
+@@ -386,4 +415,5 @@
+ #else
+ void GC_CardInit( void ) {}
+ void GC_LookSettingsFrame( void ) {}
++const char *GC_LookSettingsWarning( void ) { return NULL; }
+ #endif
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -669,6 +669,13 @@
+ 			}
+ 			hint = restart_armed ? "X  Press again to restart" : "X  Restart the beach";
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 406, hint, restart_armed ? red : gold, OSK_FP );
++			{
++				extern const char *GC_LookSettingsWarning( void );
++				const char *warn = GC_LookSettingsWarning();
++
++				if( warn )
++					OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( warn, OSK_FP )) / 2, 436, warn, red, OSK_FP );
++			}
+ 		}
+ 	}
+ 	// dead, fallen, and past the point where a press reloads the beach

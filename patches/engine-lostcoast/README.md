@@ -32,3 +32,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0032: D-pad Left/Right on the pause card sets the C-stick look speed: Slow, Normal or Fast. It keeps the invert setting and lasts through a restart.
 - 0033: holding Z+Start shows a "Keep holding to quit" bar that fills over the two seconds. Letting go clears it and you stay in the game.
 - 0034: look speed and invert are saved to the memory card in slot A and come back on the next boot. With no card they last until power-off, as before.
+- 0035: the pause card says when the look settings won't be kept: no memory card in slot A, a full card, or a failed save.
