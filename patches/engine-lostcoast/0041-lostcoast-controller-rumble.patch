@@ -1,0 +1,116 @@
+Subject: [PATCH] Lost Coast the controller rumbles when you fire and when you are hit
+
+A short pulse for each .357 shot and a longer one for damage, longer for a
+bigger hit. The motor stops when you pause, when the map reloads, if the pad
+is unplugged and when you quit.
+---
+--- a/engine/server/sv_main.c
++++ b/engine/server/sv_main.c
+@@ -562,6 +562,8 @@
+  * emit when the server runs several frames per render: keep a latch the lean
+  * player emit consumes (cl_frame.c), so third-person shoot poses can play. */
+ byte sv_gc_muzzleflash[MAX_CLIENTS + 1];
++/* shots fired by player 1, for controller rumble (in_gamecube.c) */
++uint sv_gc_player_shots;
+ #endif
+ 
+ static void SV_PrepWorldFrame( void )
+@@ -574,6 +576,8 @@
+ #if XASH_GAMECUBE
+ 		if( i <= MAX_CLIENTS && FBitSet( ent->v.effects, EF_MUZZLEFLASH ))
+ 			sv_gc_muzzleflash[i] = 1;
++		if( i == 1 && FBitSet( ent->v.effects, EF_MUZZLEFLASH ))
++			sv_gc_player_shots++;
+ #endif
+ 		ClearBits( ent->v.effects, EF_MUZZLEFLASH|EF_NOINTERP );
+ 	}
+--- a/engine/platform/gamecube/in_gamecube.c
++++ b/engine/platform/gamecube/in_gamecube.c
+@@ -1141,6 +1141,63 @@
+ 	return gc_zstart_hold;
+ }
+ 
++/* Lost Coast: the controller rumbles for a shot and, longer, for a hit. The
++ * motor is off while paused, outside gameplay, and after a map reload. */
++static int gc_rumble_port = -1;
++
++static void GC_RumbleStop( void )
++{
++	if( gc_rumble_port < 0 )
++		return;
++	PAD_ControlMotor( gc_rumble_port, PAD_MOTOR_STOP );
++	gc_rumble_port = -1;
++}
++
++static void GC_RumbleFrame( void )
++{
++	extern float GC_LocalPlayerHealth( void );
++	extern uint sv_gc_player_shots;
++	static float last_health = -1.0f;
++	static uint last_shots;
++	static int spawn;
++	static double until;
++	float health, len = 0.0f;
++
++	if( !GI || Q_stricmp( GI->gamefolder, "lostcoast" ))
++		return;
++	if( !gc_connected || gc_active_port < 0 || cls.state != ca_active
++		|| cls.key_dest != key_game || cl.paused || spawn != svs.spawncount )
++	{
++		GC_RumbleStop();
++		spawn = svs.spawncount;
++		last_health = -1.0f;
++		last_shots = sv_gc_player_shots;
++		until = 0.0;
++		return;
++	}
++
++	health = GC_LocalPlayerHealth();
++	if( sv_gc_player_shots != last_shots )
++		len = 0.12f;
++	if( health >= 0.0f && last_health > 0.0f && health < last_health )
++		len = Q_max( len, Q_min( 0.2f + 0.006f * ( last_health - health ), 0.5f ));
++	last_shots = sv_gc_player_shots;
++	last_health = health;
++
++	if( len > 0.0f )
++	{
++		until = Q_max( until, host.realtime + len );
++		if( gc_rumble_port != gc_active_port )
++		{
++			GC_RumbleStop();
++			gc_rumble_port = gc_active_port;
++			PAD_ControlMotor( gc_rumble_port, PAD_MOTOR_RUMBLE );
++		}
++	}
++	else if( host.realtime >= until )
++		GC_RumbleStop();
++}
++
+ void Platform_RunEvents( void )
+ {
+ 	static qboolean gc_postsignon_diag;
+@@ -1152,6 +1209,7 @@
+ 
+ 	GC_ReadPads();
+ 	GC_ApplyDefaultBindings();
++	GC_RumbleFrame();
+ 
+ 
+ 	/* Swiss HW backup: Z+Start returns to loader (writes FAT shutdown marker).
+@@ -1182,6 +1240,7 @@
+ 							break;
+ 					}
+ 					gc_zstart_quit_latched = true;
++					GC_RumbleStop();
+ 					Con_Reportf( "Xash3D GameCube: Z+Start → quit to Swiss\n" );
+ 					GCube_AppendSwissEvidence( "operator quit Z+Start" );
+ 					Sys_Quit( "Z+Start swiss return" );
+@@ -1484,6 +1543,7 @@
+ 
+ void Platform_JoyShutdown( void )
+ {
++	GC_RumbleStop();
+ 	if( gc_connected )
+ 		GC_ReleaseAllInput();
+ }
