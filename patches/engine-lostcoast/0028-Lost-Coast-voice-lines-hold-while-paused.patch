@@ -1,0 +1,12 @@
+--- a/engine/platform/gamecube/voice_stream.c
++++ b/engine/platform/gamecube/voice_stream.c
+@@ -274,7 +274,8 @@
+ 		GC_VoiceStreamBegin( f, gc_vs_next.ent, gc_vs_next.vol, gc_vs_next.attn );
+ 		return;	/* the first samples next frame */
+ 	}
+-	if( !gc_vs.f )
++	/* paused: the line holds where it is and carries on at resume */
++	if( !gc_vs.f || cl.paused )
+ 		return;
+ 	/* S_SpatializeChannel, from where the speaker stands now */
+ 	if( gc_vs.ent > 0 && gc_vs.ent < svgame.numEntities && sv.state == ss_active )
