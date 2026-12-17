@@ -1,0 +1,32 @@
+--- a/engine/platform/gamecube/soundscape_gamecube.c
++++ b/engine/platform/gamecube/soundscape_gamecube.c
+@@ -327,7 +327,8 @@
+ {
+ 	int i, n;
+ 
+-	if( gc_ss_state != 1 )
++	/* paused: every voice holds where it is and carries on at resume */
++	if( gc_ss_state != 1 || cl.paused )
+ 		return;
+ 	for( i = 0; i < GC_SS_VOICES; i++ )
+ 	{
+@@ -422,6 +423,19 @@
+ 
+ 	if( cls.state != ca_active || !GC_SoundscapePump( ))
+ 		return;
++	/* paused: the rules' timers stop too, or they would all come due at resume */
++	{
++		static float last;
++		const float dt = now - last;
++
++		last = now;
++		if( cl.paused )
++		{
++			for( i = 0; i < GC_SS_MAX_RULES; i++ )
++				gc_ss_next[i] += dt;
++			return;
++		}
++	}
+ 	/* The env_soundscape whose radius holds the listener takes over; the
+ 	 * current one stays until another does. (The retail server also wants a
+ 	 * clear line of sight to the entity.) */
