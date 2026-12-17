@@ -40,3 +40,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0040: restarting the beach ends whatever an actor was saying. Pausing mid-line and restarting used to stutter the line through the load and then finish it over the new beach.
 - 0041: the controller rumbles for each .357 shot and, longer, when the player is hurt. The motor is stopped while paused, across a map reload, on unplug and on quit.
 - 0042: a restart drops the fisherman's voice-line buffer with the map. It used to stay at its old address, which the reloaded beach had given back, and the next line wrote into it.
+- 0043: the pause card has a Rumble On/Off row (D-Pad Up/Down); off stops the shot and hit rumble. Saved to the memory card with the look settings.

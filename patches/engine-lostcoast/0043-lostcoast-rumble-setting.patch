@@ -1,0 +1,143 @@
+Subject: [PATCH] Lost Coast the pause card has a Rumble On/Off setting (D-Pad Up/Down), kept on the memory card with the look settings
+
+Some players do not want the controller to rumble on every shot. D-Pad
+Up or Down on the pause card turns it off and on, the card shows which,
+and it is saved and read back with the look speed and invert.
+
+--- a/engine/client/input/in_keys.c
++++ b/engine/client/input/in_keys.c
+@@ -876,6 +876,24 @@
+ 	}
+ #endif
+ 
++#if XASH_GAMECUBE
++	/* Lost Coast: D-pad Up/Down on the pause card turns controller rumble on and off. */
++	if( down && ( key == K_DPAD_UP || key == K_DPAD_DOWN ) && cl.paused
++		&& cls.key_dest == key_game && cls.state == ca_active
++		&& !Q_stricmp( GI->gamefolder, "lostcoast" ))
++	{
++		if( keys[key].repeats == 0 )
++		{
++			const float on = Cvar_VariableValue( "gc_rumble" ) < 0.5f ? 1.0f : 0.0f;
++
++			keys[key].repeats = 1;
++			Cvar_SetValue( "gc_rumble", on );
++			Con_Reportf( "Xash3D GameCube: pause rumble %s\n", on > 0.5f ? "on" : "off" );
++		}
++		return;
++	}
++#endif
++
+ #ifdef HACKS_RELATED_HLMODS
+ 	if(( cls.key_dest == key_game ) && ( cls.state == ca_cinematic ) && ( key != K_ESCAPE || !down ))
+ 	{
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -660,14 +660,16 @@
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
+ 			hint = Cvar_VariableValue( "joy_pitch" ) < 0 ? "Y  Look up/down: Inverted" : "Y  Look up/down: Normal";
+-			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 326, hint, gold, OSK_FP );
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 322, hint, gold, OSK_FP );
+ 			{
+ 				const float yaw = Cvar_VariableValue( "joy_yaw" );
+ 				const char *speed = yaw < 135.0f ? "D-Pad  Look speed: Slow  >"
+ 					: yaw < 195.0f ? "D-Pad  < Look speed: Normal  >" : "D-Pad  < Look speed: Fast";
+ 
+-				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( speed, OSK_FP )) / 2, 366, speed, gold, OSK_FP );
++				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( speed, OSK_FP )) / 2, 350, speed, gold, OSK_FP );
+ 			}
++			hint = Cvar_VariableValue( "gc_rumble" ) < 0.5f ? "D-Pad Up/Down  Rumble: Off" : "D-Pad Up/Down  Rumble: On";
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 378, hint, gold, OSK_FP );
+ 			hint = restart_armed ? "X  Press again to restart" : "X  Restart the beach";
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 406, hint, restart_armed ? red : gold, OSK_FP );
+ 			{
+--- a/engine/platform/gamecube/card_gamecube.c
++++ b/engine/platform/gamecube/card_gamecube.c
+@@ -88,6 +88,7 @@
+ 
+ static CVAR_DEFINE_AUTO( gc_card_status, "", FCVAR_READ_ONLY, "memory card: result of the last save / load" );
+ static CVAR_DEFINE_AUTO( gc_ach, "", 0, "DoD achievement progress as hex (written by the game DLL, saved with the settings)" );
++static CVAR_DEFINE_AUTO( gc_rumble, "1", 0, "Lost Coast: controller rumble on shots and hits (set on the pause card, saved with the look settings)" );
+ static qboolean gc_card_silent;           // gc_card_load silent: no result text for "no card" / "no file" (start-up load)
+ static qboolean gc_card_format_allowed; // set only by a NEEDS_FORMAT answer, consumed by gc_card_format
+ static unsigned char *gc_card_work;      // 40 KiB work area, set while mounted only
+@@ -180,7 +181,7 @@
+ 	for( i = 0, n = 0; i < gc_settings_key_count && n < 12; i++ )
+ 	{
+ 		/* Lost Coast saves only its pause-card look settings; the other games never save those */
+-		if( GC_CardIsLostCoast() != !Q_strncmp( gc_settings_keys[i], "joy_", 4 ))
++		if( GC_CardIsLostCoast() != ( !Q_strncmp( gc_settings_keys[i], "joy_", 4 ) || !Q_strcmp( gc_settings_keys[i], "gc_rumble" )))
+ 			continue;
+ 		items[n].key = gc_settings_keys[i];
+ 		Q_strncpy( items[n].value, Cvar_VariableString( gc_settings_keys[i] ), sizeof( items[n].value ));
+@@ -352,8 +353,8 @@
+ {
+ 	static qboolean loaded;
+ 	static double ready_at, save_at;
+-	static float kept_yaw, kept_pitch, seen_yaw, seen_pitch;
+-	float yaw, pitch;
++	static float kept_yaw, kept_pitch, seen_yaw, seen_pitch, kept_rumble, seen_rumble;
++	float yaw, pitch, rumble;
+ 
+ 	if( !GC_CardIsLostCoast() || cls.state != ca_active || cl.background )
+ 		return;
+@@ -369,22 +370,26 @@
+ 		gc_card_silent = false;
+ 		kept_yaw = seen_yaw = Cvar_VariableValue( "joy_yaw" );
+ 		kept_pitch = seen_pitch = Cvar_VariableValue( "joy_pitch" );
++		kept_rumble = seen_rumble = Cvar_VariableValue( "gc_rumble" );
+ 		return;
+ 	}
+ 	yaw = Cvar_VariableValue( "joy_yaw" );
+ 	pitch = Cvar_VariableValue( "joy_pitch" );
+-	if( yaw != seen_yaw || pitch != seen_pitch )
++	rumble = Cvar_VariableValue( "gc_rumble" );
++	if( yaw != seen_yaw || pitch != seen_pitch || rumble != seen_rumble )
+ 	{
++		seen_rumble = rumble;
+ 		seen_yaw = yaw;
+ 		seen_pitch = pitch;
+ 		save_at = host.realtime + 1.0;
+ 		return;
+ 	}
+-	if(( yaw == kept_yaw && pitch == kept_pitch ) || host.realtime < save_at )
++	if(( yaw == kept_yaw && pitch == kept_pitch && rumble == kept_rumble ) || host.realtime < save_at )
+ 		return;
+ 	/* one try per change: with no card in the slot this must not probe every frame */
+ 	kept_yaw = yaw;
+ 	kept_pitch = pitch;
++	kept_rumble = rumble;
+ 	gc_look_save = GC_CardSave();
+ 	GC_CardResult( gc_look_save, "saved" );
+ }
+@@ -408,6 +413,7 @@
+ 	}
+ 	Cvar_RegisterVariable( &gc_card_status );
+ 	Cvar_RegisterVariable( &gc_ach );
++	Cvar_RegisterVariable( &gc_rumble );
+ 	Cmd_AddCommand( "gc_card_save", GC_CardSave_f, "save name and settings to the memory card in slot A" );
+ 	Cmd_AddCommand( "gc_card_load", GC_CardLoad_f, "load name and settings from the memory card in slot A" );
+ 	Cmd_AddCommand( "gc_card_format", GC_CardFormat_f, "format the card after the player confirmed (gc_card_format confirmed)" );
+--- a/engine/platform/gamecube/in_gamecube.c
++++ b/engine/platform/gamecube/in_gamecube.c
+@@ -1165,7 +1165,7 @@
+ 
+ 	if( !GI || Q_stricmp( GI->gamefolder, "lostcoast" ))
+ 		return;
+-	if( !gc_connected || gc_active_port < 0 || cls.state != ca_active
++	if( !gc_connected || gc_active_port < 0 || Cvar_VariableValue( "gc_rumble" ) < 0.5f || cls.state != ca_active
+ 		|| cls.key_dest != key_game || cl.paused || spawn != svs.spawncount )
+ 	{
+ 		GC_RumbleStop();
+--- a/engine/platform/gamecube/settings_blob.c
++++ b/engine/platform/gamecube/settings_blob.c
+@@ -1,7 +1,7 @@
+ #include "settings_blob.h"
+ #include <string.h>
+ 
+-const char *const gc_settings_keys[] = { "name", "sensitivity", "volume", "MP3Volume", "gamma", "brightness", "gc_ach", "joy_yaw", "joy_pitch" };
++const char *const gc_settings_keys[] = { "name", "sensitivity", "volume", "MP3Volume", "gamma", "brightness", "gc_ach", "joy_yaw", "joy_pitch", "gc_rumble" };
+ const int gc_settings_key_count = (int)( sizeof( gc_settings_keys ) / sizeof( gc_settings_keys[0] ));
+ 
+ static int KeyAllowed( const char *key, size_t len )
