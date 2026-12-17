@@ -1,0 +1,204 @@
+Subject: [PATCH] Lost Coast: remember look settings on the memory card
+
+Look speed and invert reset to Normal on every boot. They are saved to the
+card in slot A a second after they change and read back when the beach is
+up. The card work area and sector are fixed buffers: with a map loaded the
+heap has no 40 KiB block left for them.
+---
+--- a/engine/platform/gamecube/card_gamecube.c
++++ b/engine/platform/gamecube/card_gamecube.c
+@@ -81,11 +81,19 @@
+ 	"no saved settings on the card", "the saved settings are damaged", "card error"
+ };
+ 
++static qboolean GC_CardIsLostCoast( void )
++{
++	return GI && !Q_stricmp( GI->gamefolder, "lostcoast" );
++}
++
+ static CVAR_DEFINE_AUTO( gc_card_status, "", FCVAR_READ_ONLY, "memory card: result of the last save / load" );
+ static CVAR_DEFINE_AUTO( gc_ach, "", 0, "DoD achievement progress as hex (written by the game DLL, saved with the settings)" );
+ static qboolean gc_card_silent;           // gc_card_load silent: no result text for "no card" / "no file" (start-up load)
+ static qboolean gc_card_format_allowed; // set only by a NEEDS_FORMAT answer, consumed by gc_card_format
+-static unsigned char *gc_card_work;      // 40 KiB work area, allocated while mounted only
++static unsigned char *gc_card_work;      // 40 KiB work area, set while mounted only
++/* Fixed buffers: with a map loaded the heap has no 40 KiB block left, and every mount failed with "card error". */
++static unsigned char gc_card_work_buf[CARD_WORKAREA_SIZE] __attribute__((aligned( 32 )));
++static unsigned char gc_card_sector_buf[8192] __attribute__((aligned( 32 )));
+ 
+ static void GC_CardResult( gc_card_status_t st, const char *ok_text )
+ {
+@@ -106,13 +114,12 @@
+ 		return GC_CARD_NO_CARD;
+ 	if( ret < 0 && ret != CARD_ERROR_BROKEN && ret != CARD_ERROR_ENCODING )
+ 		return GC_CARD_ERROR;
+-	gc_card_work = memalign( 32, CARD_WORKAREA_SIZE );
++	gc_card_work = gc_card_work_buf;
+ 	if( !gc_card_work )
+ 		return GC_CARD_ERROR;
+ 	ret = CARD_Mount( CARD_SLOTA, gc_card_work, NULL );
+ 	if( ret == CARD_ERROR_READY || ret == CARD_ERROR_UNLOCKED )
+ 		return GC_CARD_OK;
+-	free( gc_card_work );
+ 	gc_card_work = NULL;
+ 	if( ret == CARD_ERROR_BROKEN || ret == CARD_ERROR_ENCODING )
+ 		return GC_CARD_NEEDS_FORMAT;
+@@ -122,7 +129,6 @@
+ static void GC_CardUnmount( void )
+ {
+ 	CARD_Unmount( CARD_SLOTA );
+-	free( gc_card_work );
+ 	gc_card_work = NULL;
+ }
+ 
+@@ -160,7 +166,7 @@
+ 
+ static gc_card_status_t GC_CardSave( void )
+ {
+-	gc_setting_t items[8];
++	gc_setting_t items[12];
+ 	unsigned char blob[GC_SETTINGS_MAX_BLOB];
+ 	unsigned char *sector = NULL;
+ 	card_file file;
+@@ -171,8 +177,11 @@
+ 
+ 	if( st != GC_CARD_OK )
+ 		return st;
+-	for( i = 0, n = 0; i < gc_settings_key_count && n < 8; i++ )
++	for( i = 0, n = 0; i < gc_settings_key_count && n < 12; i++ )
+ 	{
++		/* Lost Coast saves only its pause-card look settings; the other games never save those */
++		if( GC_CardIsLostCoast() != !Q_strncmp( gc_settings_keys[i], "joy_", 4 ))
++			continue;
+ 		items[n].key = gc_settings_keys[i];
+ 		Q_strncpy( items[n].value, Cvar_VariableString( gc_settings_keys[i] ), sizeof( items[n].value ));
+ 		if( items[n].value[0] )
+@@ -184,7 +193,7 @@
+ 		GC_CardUnmount();
+ 		return GC_CARD_ERROR;
+ 	}
+-	sector = memalign( 32, sect_size );
++	sector = sect_size <= sizeof( gc_card_sector_buf ) ? gc_card_sector_buf : NULL;
+ 	if( !sector )
+ 	{
+ 		GC_CardUnmount();
+@@ -203,7 +212,6 @@
+ 			GC_CardSetStatus( &file );
+ 		CARD_Close( &file );
+ 	}
+-	free( sector );
+ 	GC_CardUnmount();
+ 	if( ret == CARD_ERROR_READY )
+ 		return GC_CARD_OK;
+@@ -214,7 +222,7 @@
+ 
+ static gc_card_status_t GC_CardLoad( void )
+ {
+-	gc_setting_t items[8];
++	gc_setting_t items[12];
+ 	unsigned char *sector = NULL;
+ 	card_file file;
+ 	u32 sect_size = 0;
+@@ -235,7 +243,7 @@
+ 		GC_CardUnmount();
+ 		return GC_CARD_ERROR;
+ 	}
+-	sector = memalign( 32, sect_size );
++	sector = sect_size <= sizeof( gc_card_sector_buf ) ? gc_card_sector_buf : NULL;
+ 	if( !sector )
+ 	{
+ 		CARD_Close( &file );
+@@ -247,11 +255,9 @@
+ 	GC_CardUnmount();
+ 	if( ret != CARD_ERROR_READY )
+ 	{
+-		free( sector );
+-		return GC_CARD_ERROR;
++			return GC_CARD_ERROR;
+ 	}
+-	n = GC_SettingsUnpack( sector + GC_CARD_OFF_BLOB, GC_SETTINGS_MAX_BLOB, items, 8 );
+-	free( sector );
++	n = GC_SettingsUnpack( sector + GC_CARD_OFF_BLOB, GC_SETTINGS_MAX_BLOB, items, 12 );
+ 	if( n < 0 )
+ 		return GC_CARD_BAD_SAVE;
+ 	for( i = 0; i < n; i++ )
+@@ -312,6 +318,48 @@
+ 	GC_CardResult( st, "formatted and saved" );
+ }
+ 
++/* Lost Coast: look speed and invert are set on the pause card. Read them back once the beach is up (after the default
++ * pad config has run), and save them a second after the player last changed them. Called every frame. */
++void GC_LookSettingsFrame( void )
++{
++	static qboolean loaded;
++	static double ready_at, save_at;
++	static float kept_yaw, kept_pitch, seen_yaw, seen_pitch;
++	float yaw, pitch;
++
++	if( !GC_CardIsLostCoast() || cls.state != ca_active || cl.background )
++		return;
++	if( !loaded )
++	{
++		if( ready_at == 0.0 )
++			ready_at = host.realtime + 1.0;
++		if( host.realtime < ready_at )
++			return;
++		loaded = true;
++		gc_card_silent = true;
++		GC_CardResult( GC_CardLoad(), "loaded" );
++		gc_card_silent = false;
++		kept_yaw = seen_yaw = Cvar_VariableValue( "joy_yaw" );
++		kept_pitch = seen_pitch = Cvar_VariableValue( "joy_pitch" );
++		return;
++	}
++	yaw = Cvar_VariableValue( "joy_yaw" );
++	pitch = Cvar_VariableValue( "joy_pitch" );
++	if( yaw != seen_yaw || pitch != seen_pitch )
++	{
++		seen_yaw = yaw;
++		seen_pitch = pitch;
++		save_at = host.realtime + 1.0;
++		return;
++	}
++	if(( yaw == kept_yaw && pitch == kept_pitch ) || host.realtime < save_at )
++		return;
++	/* one try per change: with no card in the slot this must not probe every frame */
++	kept_yaw = yaw;
++	kept_pitch = pitch;
++	GC_CardResult( GC_CardSave(), "saved" );
++}
++
+ void GC_CardInit( void )
+ {
+ 	static qboolean done;
+@@ -337,4 +385,5 @@
+ }
+ #else
+ void GC_CardInit( void ) {}
++void GC_LookSettingsFrame( void ) {}
+ #endif
+--- a/engine/platform/gamecube/settings_blob.c
++++ b/engine/platform/gamecube/settings_blob.c
+@@ -1,7 +1,7 @@
+ #include "settings_blob.h"
+ #include <string.h>
+ 
+-const char *const gc_settings_keys[] = { "name", "sensitivity", "volume", "MP3Volume", "gamma", "brightness", "gc_ach" };
++const char *const gc_settings_keys[] = { "name", "sensitivity", "volume", "MP3Volume", "gamma", "brightness", "gc_ach", "joy_yaw", "joy_pitch" };
+ const int gc_settings_key_count = (int)( sizeof( gc_settings_keys ) / sizeof( gc_settings_keys[0] ));
+ 
+ static int KeyAllowed( const char *key, size_t len )
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -701,6 +701,11 @@
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 130, hint, white, OSK_FP );
+ 		}
+ 	}
++	{
++		extern void GC_LookSettingsFrame( void );
++
++		GC_LookSettingsFrame();
++	}
+ 	if( GC_PadMissingNotice( ))
+ 	{
+ 		/* Lost Coast: pulling the controller pauses the game. It stays paused
