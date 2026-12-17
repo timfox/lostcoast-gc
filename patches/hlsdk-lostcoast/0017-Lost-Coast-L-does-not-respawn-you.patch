@@ -1,0 +1,22 @@
+--- a/dlls/player.cpp
++++ b/dlls/player.cpp
+@@ -1383,7 +1383,18 @@
+ 	pev->effects |= EF_NOINTERP;
+ 	pev->framerate = 0.0;
+ 
+-	BOOL fAnyButtonDown = ( pev->button & ~IN_SCORE );
++	int iRespawnButtons = pev->button & ~IN_SCORE;
++#if defined(__GAMECUBE__)
++	{
++		// L is the zoom in Lost Coast: it must not hold back the prompt or respawn the player
++		char dir[64];
++
++		GET_GAME_DIR( dir );
++		if( !strcmp( dir, "lostcoast" ))
++			iRespawnButtons &= ~IN_ATTACK2;
++	}
++#endif
++	BOOL fAnyButtonDown = ( iRespawnButtons != 0 );
+ 
+ 	// wait for all buttons released
+ 	if( pev->deadflag == DEAD_DEAD )

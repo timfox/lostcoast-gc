@@ -18,3 +18,4 @@ when a source or header there was added, removed or changed since they were buil
 - 0014: after a respawn the .357 is in your hand right away (before, every respawn waited out the 3 s first-boot delay, about 2 s empty-handed).
 - 0015: holding L zooms the view in like Half-Life 2's suit zoom and letting go zooms back out (before, L did nothing with the .357). Needs engine patch 0022.
 - 0016: you can fire and reload while holding L to zoom (before, the .357 took L for alt fire, so R and X did nothing until you let go). Goes on top of 0015.
+- 0017: L is ignored by the death screen (before, holding L kept "Press A to continue" from coming up, and tapping L respawned you).
