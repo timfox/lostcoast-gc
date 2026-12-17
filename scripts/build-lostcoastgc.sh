@@ -76,6 +76,14 @@ fi
 
 if (( ! ISO_ONLY )); then
 	echo "==> [lostcoast-gc] building CapFaces-smoke DOL (profile=lostcoast)"
+	# Death tests bind a pad button to "kill". That is fine in a replay build,
+	# but a disc someone plays must never have it.
+	pad_src="$LCGC_ENGINE/engine/platform/gamecube/in_gamecube.c"
+	if [[ -z "${LCGC_TAS:-}" ]] && grep -Eq '\{[[:space:]]*K_[A-Z0-9_]+,[[:space:]]*"kill"' "$pad_src"; then
+		echo "error: a controller button is bound to \"kill\" in $pad_src" >&2
+		echo "       remove the test bind, or set LCGC_TAS for a replay build" >&2
+		exit 2
+	fi
 	if [[ -z "${XASH_GAMECUBE_OGC_STACK:-}" ]]; then
 		if [[ -d /opt/devkitpro/libogc ]]; then
 			export XASH_GAMECUBE_OGC_STACK=libogc
