@@ -1,0 +1,57 @@
+Subject: [PATCH] Lost Coast: look speed on the pause card
+
+The C-stick turned the view at one fixed speed. D-pad Left and Right on
+the pause card pick Slow, Normal or Fast. An inverted look stays inverted.
+---
+--- a/engine/client/input/in_keys.c
++++ b/engine/client/input/in_keys.c
+@@ -852,6 +852,30 @@
+ 	}
+ #endif
+ 
++#if XASH_GAMECUBE
++	/* Lost Coast: D-pad Left/Right on the pause card sets how fast the C-stick
++	 * turns the view. An inverted look stays inverted. */
++	if( down && ( key == K_DPAD_LEFT || key == K_DPAD_RIGHT ) && cl.paused
++		&& cls.key_dest == key_game && cls.state == ca_active
++		&& !Q_stricmp( GI->gamefolder, "lostcoast" ))
++	{
++		if( keys[key].repeats == 0 )
++		{
++			static const float yaws[] = { 110.0f, 160.0f, 230.0f };
++			const float yaw = Cvar_VariableValue( "joy_yaw" );
++			int step = yaw < 135.0f ? 0 : yaw < 195.0f ? 1 : 2;
++
++			keys[key].repeats = 1;
++			step = bound( 0, step + ( key == K_DPAD_RIGHT ? 1 : -1 ), 2 );
++			Cvar_SetValue( "joy_yaw", yaws[step] );
++			Cvar_SetValue( "joy_pitch", ( Cvar_VariableValue( "joy_pitch" ) < 0 ? -0.75f : 0.75f ) * yaws[step] );
++			Con_Reportf( "Xash3D GameCube: pause look speed yaw=%.0f pitch=%.1f\n",
++				Cvar_VariableValue( "joy_yaw" ), Cvar_VariableValue( "joy_pitch" ));
++		}
++		return;
++	}
++#endif
++
+ #ifdef HACKS_RELATED_HLMODS
+ 	if(( cls.key_dest == key_game ) && ( cls.state == ca_cinematic ) && ( key != K_ESCAPE || !down ))
+ 	{
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -660,8 +660,15 @@
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
+ 			hint = Cvar_VariableValue( "joy_pitch" ) < 0 ? "Y  Look up/down: Inverted" : "Y  Look up/down: Normal";
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 326, hint, gold, OSK_FP );
++			{
++				const float yaw = Cvar_VariableValue( "joy_yaw" );
++				const char *speed = yaw < 135.0f ? "D-Pad  Look speed: Slow  >"
++					: yaw < 195.0f ? "D-Pad  < Look speed: Normal  >" : "D-Pad  < Look speed: Fast";
++
++				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( speed, OSK_FP )) / 2, 366, speed, gold, OSK_FP );
++			}
+ 			hint = restart_armed ? "X  Press again to restart" : "X  Restart the beach";
+-			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 366, hint, restart_armed ? red : gold, OSK_FP );
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 406, hint, restart_armed ? red : gold, OSK_FP );
+ 		}
+ 	}
+ 	// dead, fallen, and past the point where a press reloads the beach

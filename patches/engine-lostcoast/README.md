@@ -29,3 +29,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0029: unplugging the controller pauses the game. It stays paused when the controller comes back, until Start is pressed.
 - 0030: X on the pause card restarts the beach. It asks once ("Press again to restart"); any other button takes the question back.
 - 0031: Z+Start (quit to the loader) needs a two-second hold, so pausing while crouched pauses instead of quitting.
+- 0032: D-pad Left/Right on the pause card sets the C-stick look speed: Slow, Normal or Fast. It keeps the invert setting and lasts through a restart.
