@@ -1,0 +1,35 @@
+Subject: [PATCH] Lost Coast a fall that hurts makes you grunt
+
+pmove plays player/pl_fallpain3.wav, which nothing on this route could play. Route it
+to the soundscape pack, and raise the named-sound limit to 32: with the map sounds
+the pack names 23, and the bake was refusing to write it at 16.
+---
+--- a/engine/server/sv_pmove.c
++++ b/engine/server/sv_pmove.c
+@@ -437,6 +437,15 @@
+ 		}
+ 		return;
+ 	}
++	/* a fall that hurts: the grunt is in the same pack */
++	if( sample && !Q_stricmp( GI->gamefolder, "lostcoast" ) && !Q_strncmp( sample, "player/pl_fallpain", 18 ))
++	{
++		extern qboolean GC_SoundscapeGameSound( const char *sample, const float *org, float vol, float attn, int pitch );
++
++		if( GC_SoundscapeGameSound( "player/pl_fallpain3.wav", ent->v.origin, volume, attenuation, pitch > 0 ? pitch : PITCH_NORM ))
++			Con_Reportf( "Xash3D GameCube: fall pain sound\n" );
++		return;
++	}
+ #endif
+ 
+ 	SV_StartSound( ent, channel, sample, volume, attenuation, fFlags|SND_FILTER_CLIENT, pitch );
+--- a/engine/platform/gamecube/soundscape_gamecube.c
++++ b/engine/platform/gamecube/soundscape_gamecube.c
+@@ -32,7 +32,7 @@
+ #define GC_SS_MAX_WAVES		64
+ #define GC_SS_VOICES		10	/* the soundscape's rules take the first GC_SS_RULE_VOICES, game sounds the rest */
+ #define GC_SS_RULE_VOICES	6
+-#define GC_SS_MAX_NAMED		16
++#define GC_SS_MAX_NAMED		32
+ #define GC_SS_WINDOW		1024
+ #define GC_SS_RING		36.0f	/* DEFAULT_SOUND_RADIUS */
+ 

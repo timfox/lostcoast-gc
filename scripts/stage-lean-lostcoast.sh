@@ -114,7 +114,7 @@ if [[ ! -f "$BAKE/media/ss_${MAP}.gcs" || "$SCRIPT_DIR/../tools/bake_lostcoast_s
 	python3 "$SCRIPT_DIR/../tools/bake_lostcoast_soundscape.py" \
 		--map "$LCGC_CONTENT_LOSTCOAST/maps/${MAP}.bsp" \
 		--lostcoast "$LCGC_CONTENT_LOSTCOAST" --hl2 "${LCGC_CONTENT_HL2:-$LCGC_ROOT/content/hl2}" \
-		--out "$BAKE/media" || true
+		--out "$BAKE/media" || echo "WARNING: soundscape bake failed; the disc gets the previous pack, or no pack at all" >&2
 fi
 # Env cubemaps and $envmaptint palette for the reflection pass.
 # Cubemap views for the reflective batches bake_worlddl.py found.

@@ -61,10 +61,12 @@ GAME_SOUNDS = ("weapons/smg1/npc_smg1_fire1.wav", "items/flashlight1.wav",
 	"player/footsteps/sand1.wav", "player/footsteps/sand2.wav",
 	"player/footsteps/sand3.wav", "player/footsteps/sand4.wav",
 	"player/footsteps/slosh1.wav", "player/footsteps/slosh2.wav",
-	"player/footsteps/slosh3.wav", "player/footsteps/slosh4.wav")
+	"player/footsteps/slosh3.wav", "player/footsteps/slosh4.wav",
+	# The grunt after a fall that hurts.
+	"player/pl_fallpain3.wav")
 # The loader refuses a pack past these (soundscape_gamecube.c).
 ENGINE_MAX_ENTS, ENGINE_MAX_RULES = 8, 48
-ENGINE_MAX_WAVES, ENGINE_MAX_REFS, ENGINE_MAX_NAMED = 64, 256, 16
+ENGINE_MAX_WAVES, ENGINE_MAX_REFS, ENGINE_MAX_NAMED = 64, 256, 32
 
 
 def game_sound_hash(sample: str) -> int:
