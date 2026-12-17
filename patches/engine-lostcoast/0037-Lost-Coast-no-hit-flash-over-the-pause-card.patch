@@ -1,0 +1,12 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -626,7 +626,8 @@
+ 			side = GC_LocalPlayerHurtSide();
+ 		}
+ 		last_health = health;
+-		if( left_alpha >= 1.0f )
++		// game time stands still while paused, so the flash would sit over the pause card
++		if( left_alpha >= 1.0f && !cl.paused )
+ 		{
+ 			// nested frames add up toward the border
+ 			int band;
