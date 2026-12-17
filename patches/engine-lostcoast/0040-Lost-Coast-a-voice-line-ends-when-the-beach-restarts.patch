@@ -1,0 +1,38 @@
+--- a/engine/platform/gamecube/voice_stream.c
++++ b/engine/platform/gamecube/voice_stream.c
+@@ -82,6 +82,9 @@
+ 	return gc_vs_mem != NULL;
+ }
+ 
++/* the server start the line belongs to: a restart or respawn ends it */
++static int gc_vs_spawn;
++
+ static void GC_VoiceStreamStop( void )
+ {
+ 	if( gc_vs.f )
+@@ -110,6 +113,9 @@
+ 		return false;
+ 	if( !GC_VoiceStreamMem( ))
+ 		return false;
++	if( gc_vs_spawn != svs.spawncount )
++		GC_VoiceStreamStop();
++	gc_vs_spawn = svs.spawncount;
+ 	if( gc_vs_next.f )
+ 		FS_Close( gc_vs_next.f );
+ 	gc_vs_next.f = NULL;
+@@ -256,6 +262,15 @@
+ 	float lscale = 1.0f, rscale = 1.0f;
+ 	int n, gl, gr;
+ 
++	/* the map was reloaded under the line: the old speaker is gone */
++	if(( gc_vs.f || gc_vs_next.stage ) && gc_vs_spawn != svs.spawncount )
++	{
++		GC_VoiceStreamStop();
++		if( gc_vs_next.f )
++			FS_Close( gc_vs_next.f );
++		gc_vs_next.f = NULL;
++		gc_vs_next.stage = 0;
++	}
+ 	if( gc_vs_next.stage == 1 )
+ 	{
+ 		gc_iso9660_small_reads = 1;

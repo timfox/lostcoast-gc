@@ -37,3 +37,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0037: the red hit flash is hidden while paused. Game time stops, so pausing right after a hit used to leave the flash frozen at full strength over the pause card; it finishes fading after resume.
 - 0038: Y turns the flashlight on while crouched. Z+Y used to open the multiplayer chat keyboard, which stopped the game.
 - 0039: the D-pad does nothing during gameplay. All four directions used to send Day of Defeat weapon and scoreboard commands the game did not know. Left/Right on the pause card still sets the look speed.
+- 0040: restarting the beach ends whatever an actor was saying. Pausing mid-line and restarting used to stutter the line through the load and then finish it over the new beach.
