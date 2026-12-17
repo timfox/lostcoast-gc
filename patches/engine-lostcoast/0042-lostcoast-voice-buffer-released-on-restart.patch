@@ -1,0 +1,47 @@
+Subject: [PATCH] Lost Coast a restart no longer leaves the voice-line buffer on memory the new beach may use
+
+The block the fisherman's lines stream through was carved once and kept
+forever. A restart reloads the map and gives that memory back, so the next
+line wrote into memory another claim could own. The block is now dropped
+with the map and carved again at the next line.
+
+--- a/engine/platform/gamecube/voice_stream.c
++++ b/engine/platform/gamecube/voice_stream.c
+@@ -66,6 +66,8 @@
+  * phoneme list live in what the map-load arena has left over. */
+ static int16_t *gc_vs_mem;
+ 
++static void GC_VoiceStreamArenaReset( void );
++
+ static qboolean GC_VoiceStreamMem( void )
+ {
+ 	if( !gc_vs_mem && GC_MapLoadBufferTailPeak() != 0 )
+@@ -77,6 +79,7 @@
+ 			gc_vs_lip.code = (uint16_t *)( gc_vs_mem + GC_VS_BLOCK );
+ 			gc_vs_lip.t0 = gc_vs_lip.code + GC_VS_LIP_MAX;
+ 			gc_vs_lip.t1 = gc_vs_lip.t0 + GC_VS_LIP_MAX;
++			GC_SetMapArenaResetHook( GC_VoiceStreamArenaReset );
+ 		}
+ 	}
+ 	return gc_vs_mem != NULL;
+@@ -106,6 +109,20 @@
+ 	float	vol, attn;
+ } gc_vs_next;
+ 
++/* The next map load takes the arena back: the sample block is no longer
++ * ours, so end the line and let the next one carve a fresh block. */
++static void GC_VoiceStreamArenaReset( void )
++{
++	GC_VoiceStreamStop();
++	if( gc_vs_next.f )
++		FS_Close( gc_vs_next.f );
++	gc_vs_next.f = NULL;
++	gc_vs_next.stage = 0;
++	gc_vs_mem = NULL;
++	gc_vs.buf = NULL;
++	memset( &gc_vs_lip, 0, sizeof( gc_vs_lip ));
++}
++
+ /* An entity sound on the voice channel: stream it. False = not ours. */
+ qboolean GC_VoiceStreamStart( int ent, const char *sample, float vol, float attn )
+ {
