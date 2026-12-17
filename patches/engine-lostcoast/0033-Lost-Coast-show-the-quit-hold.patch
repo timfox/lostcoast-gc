@@ -1,0 +1,69 @@
+Subject: [PATCH] Lost Coast shows the Z+Start quit hold
+
+Quitting to the loader is a two-second hold. A bar fills while the chord is
+held, with how to back out; letting go clears it.
+---
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -682,6 +682,25 @@
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
+ 	}
++	if( cls.key_dest == key_game && cls.state == ca_active
++		&& !Q_stricmp( GI->gamefolder, "lostcoast" ))
++	{
++		/* Lost Coast: quitting is a two-second Z+Start hold, so show it coming
++		 * and how to back out. */
++		extern float GC_QuitHoldFraction( void );
++		const float hold = GC_QuitHoldFraction();
++
++		if( hold > 0.0f )
++		{
++			const char *title = "Keep holding to quit", *hint = "Let go to stay";
++
++			OSK_Fill( sx, sy, 140, 58, 360, 104, 0, 0, 0, 190 );
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, OSK_FP )) / 2, 74, title, gold, OSK_FP );
++			OSK_Fill( sx, sy, 170, 104, 300, 12, 70, 55, 10, 220 );
++			OSK_Fill( sx, sy, 170, 104, (int)( 300.0f * hold ), 12, 255, 176, 0, 255 );
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 130, hint, white, OSK_FP );
++		}
++	}
+ 	if( GC_PadMissingNotice( ))
+ 	{
+ 		/* Lost Coast: pulling the controller pauses the game. It stays paused
+--- a/engine/platform/gamecube/in_gamecube.c
++++ b/engine/platform/gamecube/in_gamecube.c
+@@ -1126,6 +1126,14 @@
+ 	gc_pads_missing_frames = connected_mask & (( 1u << PAD_CHANMAX ) - 1u ) ? 0 : gc_pads_missing_frames + 1;
+ }
+ 
++/* Lost Coast: how much of the Z+Start quit hold is done, 0 to 1 (0 when not held). */
++static float gc_zstart_hold;
++
++float GC_QuitHoldFraction( void )
++{
++	return gc_zstart_hold;
++}
++
+ void Platform_RunEvents( void )
+ {
+ 	static qboolean gc_postsignon_diag;
+@@ -1162,6 +1170,7 @@
+ 					{
+ 						if( gc_zstart_since < 0.0 || host.realtime < gc_zstart_since )
+ 							gc_zstart_since = host.realtime;
++						gc_zstart_hold = bound( 0.001, ( host.realtime - gc_zstart_since ) * 0.5, 1.0 );
+ 						if( host.realtime - gc_zstart_since < 2.0 )
+ 							break;
+ 					}
+@@ -1172,7 +1181,10 @@
+ 				}
+ 			}
+ 			if( !chord_down )
++			{
+ 				gc_zstart_since = -1.0;
++				gc_zstart_hold = 0.0f;
++			}
+ 		}
+ 	}
+ 	GCube_PollSwissQuit();

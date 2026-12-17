@@ -30,3 +30,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0030: X on the pause card restarts the beach. It asks once ("Press again to restart"); any other button takes the question back.
 - 0031: Z+Start (quit to the loader) needs a two-second hold, so pausing while crouched pauses instead of quitting.
 - 0032: D-pad Left/Right on the pause card sets the C-stick look speed: Slow, Normal or Fast. It keeps the invert setting and lasts through a restart.
+- 0033: holding Z+Start shows a "Keep holding to quit" bar that fills over the two seconds. Letting go clears it and you stay in the game.
