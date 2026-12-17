@@ -1,0 +1,16 @@
+Subject: [PATCH] Lost Coast room for more sounds in the soundscape pack
+
+The pack was at 63 of 64 waves. Adding the lethal-fall splat and the weapon pickup
+sound takes it to 65, so raise the wave table to 96 (bake tool limit matches).
+---
+--- a/engine/platform/gamecube/soundscape_gamecube.c
++++ b/engine/platform/gamecube/soundscape_gamecube.c
+@@ -29,7 +29,7 @@
+ #define GC_SS_MAX_ENTS		8
+ #define GC_SS_MAX_RULES		48
+ #define GC_SS_MAX_REFS		256
+-#define GC_SS_MAX_WAVES		64
++#define GC_SS_MAX_WAVES		96
+ #define GC_SS_VOICES		10	/* the soundscape's rules take the first GC_SS_RULE_VOICES, game sounds the rest */
+ #define GC_SS_RULE_VOICES	6
+ #define GC_SS_MAX_NAMED		32

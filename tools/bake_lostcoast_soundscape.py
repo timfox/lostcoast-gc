@@ -63,10 +63,18 @@ GAME_SOUNDS = ("weapons/smg1/npc_smg1_fire1.wav", "items/flashlight1.wav",
 	"player/footsteps/slosh1.wav", "player/footsteps/slosh2.wav",
 	"player/footsteps/slosh3.wav", "player/footsteps/slosh4.wav",
 	# The grunt after a fall that hurts.
-	"player/pl_fallpain3.wav")
+	"player/pl_fallpain3.wav",
+	# A fall that kills, and picking up a weapon.
+	"common/bodysplat.wav", "items/gunpickup2.wav")
+# The game code is HLSDK and asks for some Half-Life 1 files that Half-Life 2
+# does not ship: the name it asks for -> the Half-Life 2 wave that plays.
+GAME_SOUND_SOURCES = {
+	"common/bodysplat.wav": "physics/flesh/flesh_bloody_break.wav",
+	"items/gunpickup2.wav": "items/ammo_pickup.wav",
+}
 # The loader refuses a pack past these (soundscape_gamecube.c).
 ENGINE_MAX_ENTS, ENGINE_MAX_RULES = 8, 48
-ENGINE_MAX_WAVES, ENGINE_MAX_REFS, ENGINE_MAX_NAMED = 64, 256, 32
+ENGINE_MAX_WAVES, ENGINE_MAX_REFS, ENGINE_MAX_NAMED = 96, 256, 32
 
 
 def game_sound_hash(sample: str) -> int:
@@ -276,6 +284,7 @@ def main() -> None:
 			key = name
 			while key[:1] in "*!^)#":
 				key = key[1:]
+			key = GAME_SOUND_SOURCES.get(key, key)
 			if key in wave_ix and wave_recs[wave_ix[key]][1]:
 				wave_recs.append(wave_recs[wave_ix[key]])
 			else:
