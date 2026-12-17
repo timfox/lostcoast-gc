@@ -1,0 +1,70 @@
+Subject: [PATCH] Lost Coast flashes the screen edges red when you are hit
+
+Damage only changed the health number. The edges of the screen now flash red,
+stronger for a bigger hit, and fade out in under a second.
+---
+--- a/engine/server/sv_game.c
++++ b/engine/server/sv_game.c
+@@ -8543,6 +8543,14 @@
+ 	return ( fov >= 10.0f && fov < 90.0f ) ? fov : 0.0f;
+ }
+ 
++/* damage flash: player 1's health, negative when there is no player to read. */
++float GC_LocalPlayerHealth( void )
++{
++	if( sv.state != ss_active || !svgame.edicts || svgame.numEntities < 2 )
++		return -1.0f;
++	return Q_max( svgame.edicts[1].v.health, 0.0f );
++}
++
+ int GC_LocalPlayerDeadflag( void )
+ {
+ 	if( sv.state != ss_active || !svgame.edicts || svgame.numEntities < 2 )
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -596,6 +596,45 @@
+ 		return;
+ 
+ #if XASH_GAMECUBE
++	/* Lost Coast: getting hurt flashes the edges of the screen red, harder for
++	 * a bigger hit, and fades out in under a second of game time. */
++	if( cls.key_dest == key_game && cls.state == ca_active
++		&& !Q_stricmp( GI->gamefolder, "lostcoast" ))
++	{
++		extern float GC_LocalPlayerHealth( void );
++		static float last_health = -1.0f, peak;
++		static double hit_time;
++		const float health = GC_LocalPlayerHealth();
++		float left_alpha = 0.0f;
++
++		if( cl.time < hit_time )
++			peak = 0.0f; // the map was reloaded
++		if( peak > 0.0f )
++			left_alpha = peak * Q_max( 0.0f, 1.0f - (float)( cl.time - hit_time ) / 0.8f );
++		if( health >= 0.0f && last_health > 0.0f && health < last_health )
++		{
++			peak = Q_max( left_alpha, Q_min( 70.0f + 3.0f * ( last_health - health ), 190.0f ));
++			hit_time = cl.time;
++			left_alpha = peak;
++		}
++		last_health = health;
++		if( left_alpha >= 1.0f )
++		{
++			// nested frames add up toward the border
++			int band;
++
++			for( band = 1; band <= 6; band++ )
++			{
++				const int t = band * 12;
++				const byte k = (byte)( left_alpha / 4.0f );
++
++				OSK_Fill( sx, sy, 0, 0, 640, t, 190, 0, 0, k );
++				OSK_Fill( sx, sy, 0, 480 - t, 640, t, 190, 0, 0, k );
++				OSK_Fill( sx, sy, 0, t, t, 480 - 2 * t, 190, 0, 0, k );
++				OSK_Fill( sx, sy, 640 - t, t, t, 480 - 2 * t, 190, 0, 0, k );
++			}
++		}
++	}
+ 	if( cl.paused && cls.key_dest == key_game && cls.state == ca_active
+ 		&& !Q_stricmp( GI->gamefolder, "lostcoast" ))
+ 	{
