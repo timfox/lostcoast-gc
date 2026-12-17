@@ -65,7 +65,9 @@ GAME_SOUNDS = ("weapons/smg1/npc_smg1_fire1.wav", "items/flashlight1.wav",
 	# The grunt after a fall that hurts.
 	"player/pl_fallpain3.wav",
 	# A fall that kills, and picking up a weapon.
-	"common/bodysplat.wav", "items/gunpickup2.wav")
+	"common/bodysplat.wav", "items/gunpickup2.wav",
+	# Pressing use with nothing in reach.
+	"common/wpn_denyselect.wav")
 # The game code is HLSDK and asks for some Half-Life 1 files that Half-Life 2
 # does not ship: the name it asks for -> the Half-Life 2 wave that plays.
 GAME_SOUND_SOURCES = {

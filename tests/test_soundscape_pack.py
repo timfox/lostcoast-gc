@@ -73,6 +73,12 @@ class SoundscapePackTests(unittest.TestCase):
         got = struct.unpack(f">{len(GAME_SOUNDS)}I", name_b)
         self.assertIn(game_sound_hash("weapons/pistol/pistol_empty.wav"), got)
 
+    def test_use_deny_is_named(self):
+        _wave_b, name_b = sound_tables([(0, 100)] * len(GAME_SOUNDS), list(GAME_SOUNDS))
+        got = struct.unpack(f">{len(GAME_SOUNDS)}I", name_b)
+        # the hash the engine logged when B was silent
+        self.assertIn(0xBEC1AC0B, got)
+
 
 if __name__ == "__main__":
     unittest.main()
