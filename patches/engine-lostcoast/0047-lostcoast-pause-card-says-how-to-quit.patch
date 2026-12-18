@@ -1,0 +1,15 @@
+--- a/engine/client/input/in_osk.c	2026-12-18 13:53:30.901099189 -0800
++++ b/engine/client/input/in_osk.c	2026-12-18 13:53:30.933636590 -0800
+@@ -678,6 +678,12 @@
+ 
+ 				if( warn )
+ 					OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( warn, OSK_FP )) / 2, 436, warn, red, OSK_FP );
++				else
++				{
++					const char *quit = "Z + Start (hold)  Quit";
++
++					OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( quit, OSK_FP )) / 2, 436, quit, gold, OSK_FP );
++				}
+ 			}
+ 		}
+ 	}
