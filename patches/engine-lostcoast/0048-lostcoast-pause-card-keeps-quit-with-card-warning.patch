@@ -1,0 +1,51 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -652,6 +652,10 @@
+ 		&& !Q_stricmp( GI->gamefolder, "lostcoast" ))
+ 	{
+ 		const char *title = "PAUSED", *hint = "Press Start to resume";
++		extern const char *GC_LookSettingsWarning( void );
++		const char *warn = GC_LookSettingsWarning();
++		// a card warning takes a line, so lift the rows to keep Quit on screen
++		const int up = warn ? 14 : 0;
+ 
+ 		OSK_Fill( sx, sy, 0, 0, 640, 480, 0, 0, 0, 110 );
+ 		// the "controller disconnected" box takes the card's place until a pad is back
+@@ -660,30 +664,24 @@
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
+ 			hint = Cvar_VariableValue( "joy_pitch" ) < 0 ? "Y  Look up/down: Inverted" : "Y  Look up/down: Normal";
+-			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 322, hint, gold, OSK_FP );
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 322 - up, hint, gold, OSK_FP );
+ 			{
+ 				const float yaw = Cvar_VariableValue( "joy_yaw" );
+ 				const char *speed = yaw < 135.0f ? "D-Pad  Look speed: Slow  >"
+ 					: yaw < 195.0f ? "D-Pad  < Look speed: Normal  >" : "D-Pad  < Look speed: Fast";
+ 
+-				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( speed, OSK_FP )) / 2, 350, speed, gold, OSK_FP );
++				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( speed, OSK_FP )) / 2, 350 - up, speed, gold, OSK_FP );
+ 			}
+ 			hint = Cvar_VariableValue( "gc_rumble" ) < 0.5f ? "D-Pad  Rumble: Off  (press for On)" : "D-Pad  Rumble: On  (press for Off)";
+-			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 378, hint, gold, OSK_FP );
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 378 - up, hint, gold, OSK_FP );
+ 			hint = restart_armed ? "X  Press again to restart" : "X  Restart the beach";
+-			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 406, hint, restart_armed ? red : gold, OSK_FP );
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 406 - up, hint, restart_armed ? red : gold, OSK_FP );
+ 			{
+-				extern const char *GC_LookSettingsWarning( void );
+-				const char *warn = GC_LookSettingsWarning();
++				const char *quit = "Z + Start (hold)  Quit";
+ 
+ 				if( warn )
+-					OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( warn, OSK_FP )) / 2, 436, warn, red, OSK_FP );
+-				else
+-				{
+-					const char *quit = "Z + Start (hold)  Quit";
+-
+-					OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( quit, OSK_FP )) / 2, 436, quit, gold, OSK_FP );
+-				}
++					OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( warn, OSK_FP )) / 2, 422, warn, red, OSK_FP );
++				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( quit, OSK_FP )) / 2, warn ? 450 : 436, quit, gold, OSK_FP );
+ 			}
+ 		}
+ 	}
