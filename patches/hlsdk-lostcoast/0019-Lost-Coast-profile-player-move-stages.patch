@@ -1,0 +1,103 @@
+--- a/pm_shared/pm_shared.c
++++ b/pm_shared/pm_shared.c
+@@ -1123,6 +1123,14 @@
+ 	}
+ }
+ 
++#if defined(__GAMECUBE__)
++// -gcprofile stage marks (engine perf_gamecube.c); no cost without the flag
++extern void GC_ProfMark( const char *name );
++#define PMP( n ) GC_ProfMark( n )
++#else
++#define PMP( n )
++#endif
++
+ /*
+ =====================
+ PM_WalkMove
+@@ -1185,6 +1193,7 @@
+ 	// Add in any base velocity to the current velocity.
+ 	VectorAdd( pmove->velocity, pmove->basevelocity, pmove->velocity );
+ 
++	PMP("wm: accel");
+ 	spd = Length( pmove->velocity );
+ 
+ 	if( spd < 1.0f )
+@@ -1207,6 +1216,7 @@
+ 	// first try moving directly to the next spot
+ 	//VectorCopy( dest, start );
+ 	trace = pmove->PM_PlayerTrace( pmove->origin, dest, PM_NORMAL, -1 );
++	PMP("wm: first trace");
+ 	// If we made it all the way, then copy trace end
+ 	//  as new player position.
+ 	if( trace.fraction == 1 )
+@@ -1230,6 +1240,7 @@
+ 	// Slide move
+ 	//clip = PM_FlyMove();
+ 	PM_FlyMove();
++	PMP("wm: flymove1");
+ 
+ 	// Copy the results out
+ 	VectorCopy( pmove->origin, down );
+@@ -1256,6 +1267,7 @@
+ 	// slide move the rest of the way.
+ 	//clip = PM_FlyMove();
+ 	PM_FlyMove();
++	PMP("wm: flymove2");
+ 
+ 	// Now try going back down from the end point
+ 	//  press down the stepheight
+@@ -3030,6 +3042,7 @@
+ 	pmove->frametime = pmove->cmd.msec * 0.001f;
+ 
+ 	PM_ReduceTimers();
++	PMP("pm: params+timers");
+ 
+ 	// Convert view angles to vectors
+ 	AngleVectors( pmove->angles, pmove->forward, pmove->right, pmove->up );
+@@ -3057,9 +3070,12 @@
+ 		}
+ 	}
+ 
++	PMP("pm: checkstuck");
+ 	// Now that we are "unstuck", see where we are ( waterlevel and type, pmove->onground ).
+ 	PM_CatagorizePosition();
++	
+ 
++	PMP("pm: categorize1");
+ 	// Store off the starting water level
+ 	pmove->oldwaterlevel = pmove->waterlevel;
+ 
+@@ -3080,9 +3096,11 @@
+ 		}
+ 	}
+ 
++	PMP("pm: ladder");
+ 	PM_UpdateStepSound();
+-
++	PMP("pm: stepsound");
+ 	PM_Duck();
++	PMP("pm: duck");
+ 	
+ 	// Don't run ladder code if dead or on a train
+ 	if( !pmove->dead && !( pmove->flags & FL_ONTRAIN ) )
+@@ -3217,7 +3235,9 @@
+ 			// Are we on ground now
+ 			if( pmove->onground != -1 )
+ 			{
++				PMP("pm: pre-walk");
+ 				PM_WalkMove();
++				PMP("pm: WalkMove");
+ 			}
+ 			else
+ 			{
+@@ -3249,7 +3269,9 @@
+ 
+ 			// See if we landed on the ground with enough force to play
+ 			//  a landing sound.
++			PMP("pm: post-walk");
+ 			PM_CheckFalling();
++			PMP("pm: checkfalling");
+ 		}
+ 
+ 		// Did we enter or leave the water?
