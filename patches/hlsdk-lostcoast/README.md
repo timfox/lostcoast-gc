@@ -21,3 +21,4 @@ when a source or header there was added, removed or changed since they were buil
 - 0017: L is ignored by the death screen (before, holding L kept "Press A to continue" from coming up, and tapping L respawned you).
 - 0018: only A continues from the death card. R, X and Z used to reload the beach too, and holding R or Z as you died kept the card from appearing.
 - 0019: -gcprofile now splits the player move into stages (checkstuck, categorize, step sound, duck, WalkMove and its traces and slides). Developer tool only; nothing changes in play.
+- 0020: walking on open sand is cheaper: when the first slide already covers the whole step, the step-up retry is skipped (saves about 3 ms per walking frame on the sand; at a wall the full check still runs).

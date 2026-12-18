@@ -1,0 +1,27 @@
+--- a/pm_shared/pm_shared.c
++++ b/pm_shared/pm_shared.c
+@@ -1246,6 +1246,24 @@
+ 	VectorCopy( pmove->origin, down );
+ 	VectorCopy( pmove->velocity, downvel );
+ 
++#if defined(__GAMECUBE__)
++	// Lost Coast: if the first slide already covered the whole move, the
++	// step-up retry cannot go farther, so keep the slide and skip two more
++	// slide moves and their traces (about 3 ms a frame on the sloped sand).
++	{
++		float wantdist = ( dest[0] - original[0] ) * ( dest[0] - original[0] )
++				+ ( dest[1] - original[1] ) * ( dest[1] - original[1] );
++		float gotdist = ( down[0] - original[0] ) * ( down[0] - original[0] )
++				+ ( down[1] - original[1] ) * ( down[1] - original[1] );
++
++		if( gotdist >= wantdist * 0.98f )
++		{
++			PMP("wm: full slide");
++			return;
++		}
++	}
++#endif
++
+ 	// Reset original values.
+ 	VectorCopy( original, pmove->origin );
+ 
