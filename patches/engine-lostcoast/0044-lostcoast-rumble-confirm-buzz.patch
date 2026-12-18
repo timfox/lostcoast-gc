@@ -1,0 +1,33 @@
+--- a/engine/platform/gamecube/in_gamecube.c
++++ b/engine/platform/gamecube/in_gamecube.c
+@@ -1163,8 +1163,30 @@
+ 	static double until;
+ 	float health, len = 0.0f;
+ 
++	static float seen_rumble = -1.0f;
++	static double buzz_until;
++	const float rumble_on = Cvar_VariableValue( "gc_rumble" );
++
+ 	if( !GI || Q_stricmp( GI->gamefolder, "lostcoast" ))
+ 		return;
++	/* turning Rumble On on the pause card gives one short buzz so the setting can be felt */
++	if( seen_rumble >= 0.0f && seen_rumble < 0.5f && rumble_on >= 0.5f && gc_connected && gc_active_port >= 0
++		&& cl.paused && cls.state == ca_active && cls.key_dest == key_game )
++	{
++		GC_RumbleStop();
++		gc_rumble_port = gc_active_port;
++		PAD_ControlMotor( gc_rumble_port, PAD_MOTOR_RUMBLE );
++		buzz_until = host.realtime + 0.15;
++		Con_Reportf( "Xash3D GameCube: rumble confirm buzz\n" );
++	}
++	seen_rumble = rumble_on;
++	if( buzz_until > 0.0 )
++	{
++		if( host.realtime < buzz_until && cl.paused && rumble_on >= 0.5f && gc_rumble_port >= 0 )
++			return;
++		buzz_until = 0.0;
++		GC_RumbleStop();
++	}
+ 	if( !gc_connected || gc_active_port < 0 || Cvar_VariableValue( "gc_rumble" ) < 0.5f || cls.state != ca_active
+ 		|| cls.key_dest != key_game || cl.paused || spawn != svs.spawncount )
+ 	{
