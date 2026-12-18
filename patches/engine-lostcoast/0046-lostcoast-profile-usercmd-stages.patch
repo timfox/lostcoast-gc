@@ -1,0 +1,45 @@
+--- a/engine/server/sv_pmove.c
++++ b/engine/server/sv_pmove.c
+@@ -1171,7 +1171,13 @@
+ 	if( ucmd->impulse ) clent->v.impulse = ucmd->impulse;
+ 
+ 	svgame.globals->time = cl->timebase;
++#if XASH_GAMECUBE
++	GC_ProfMark( "sv usercmd: setup" );
++#endif
+ 	svgame.dllFuncs.pfnPlayerPreThink( clent );
++#if XASH_GAMECUBE
++	GC_ProfMark( "sv usercmd: PlayerPreThink" );
++#endif
+ 	SV_PlayerRunThink( clent, frametime, cl->timebase );
+ 
+ 	// If conveyor, or think, set basevelocity, then send to client asap too.
+@@ -1319,8 +1325,14 @@
+ 		vec3_t gc_before;
+ 		VectorCopy( svgame.pmove->origin, gc_before );
+ #endif
++#if XASH_GAMECUBE
++		GC_ProfMark( "sv usercmd: pre-PM_Move" );
++#endif
+ 		svgame.dllFuncs.pfnPM_Move( svgame.pmove, true );
+ #if XASH_GAMECUBE
++		GC_ProfMark( "sv usercmd: PM_Move" );
++#endif
++#if XASH_GAMECUBE
+ 		/* Lost Coast: there is no swimming, and the seabed drops far below the
+ 		 * sea, so a player who walks down it cannot get back out. Refuse steps
+ 		 * that have no ground shallow enough to keep their eyes above water. */
+@@ -1541,7 +1553,13 @@
+ 	// run post-think
+ 	/* TraceTexture skip fixed grounded PM_Move (ava-hl1move-15). Re-enable
+ 	 * HL1 PostThink/CmdEnd for ItemPostFrame fire — still no trigger-touch. */
++#if XASH_GAMECUBE
++	GC_ProfMark( "sv usercmd: link and touch" );
++#endif
+ 	svgame.dllFuncs.pfnPlayerPostThink( clent );
++#if XASH_GAMECUBE
++	GC_ProfMark( "sv usercmd: PlayerPostThink" );
++#endif
+ 	svgame.dllFuncs.pfnCmdEnd( clent );
+ 
+ 	if( !FBitSet( cl->flags, FCL_FAKECLIENT ))

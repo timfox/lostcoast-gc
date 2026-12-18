@@ -43,3 +43,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0043: the pause card has a Rumble On/Off row (D-Pad Up/Down); off stops the shot and hit rumble. Saved to the memory card with the look settings.
 - 0044: turning Rumble On on the pause card gives one short buzz (about 150 ms) so the setting can be felt; turning it Off stays silent.
 - 0045: the pause card's Rumble row says what a D-Pad press does ("Rumble: Off  (press for On)").
+- 0046: with -gcprofile the server's per-move time is split into setup, pre-think, PM_Move, link and touch, post-think (developer tool; no change to play). Walking spends about 6 ms more in PM_Move than standing.
