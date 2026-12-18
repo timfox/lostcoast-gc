@@ -1,0 +1,11 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -668,7 +668,7 @@
+ 
+ 				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( speed, OSK_FP )) / 2, 350, speed, gold, OSK_FP );
+ 			}
+-			hint = Cvar_VariableValue( "gc_rumble" ) < 0.5f ? "D-Pad Up/Down  Rumble: Off" : "D-Pad Up/Down  Rumble: On";
++			hint = Cvar_VariableValue( "gc_rumble" ) < 0.5f ? "D-Pad  Rumble: Off  (press for On)" : "D-Pad  Rumble: On  (press for Off)";
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 378, hint, gold, OSK_FP );
+ 			hint = restart_armed ? "X  Press again to restart" : "X  Restart the beach";
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 406, hint, restart_armed ? red : gold, OSK_FP );
