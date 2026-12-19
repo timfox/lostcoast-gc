@@ -1,0 +1,15 @@
+--- a/engine/client/input/in_osk.c	2026-12-19 14:40:45.942391596 -0800
++++ b/engine/client/input/in_osk.c	2026-12-19 14:42:29.467576108 -0800
+@@ -746,6 +746,12 @@
+ 		}
+ 		// the title settles down into place as it fades in
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176 - (int)( 12.0 * ( 1.0 - faded )), title, title_c, 6 );
++		// a thin red rule draws outward from the middle under the title as it fades in
++		{
++			const int rw = (int)( 360.0 * faded ) & ~1;
++
++			OSK_Fill( sx, sy, 320 - rw / 2, 246, rw, 2, red[0], red[1], red[2], (int)( 255.0 * faded ));
++		}
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, hint_c, OSK_FP );
+ 	}
+ 	else
