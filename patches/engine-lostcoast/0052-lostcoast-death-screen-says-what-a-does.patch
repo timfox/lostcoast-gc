@@ -1,0 +1,11 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -690,7 +690,7 @@
+ 		&& GC_LocalPlayerDeadflag() == DEAD_RESPAWNABLE
+ 		&& !Q_stricmp( GI->gamefolder, "lostcoast" ))
+ 	{
+-		const char *title = "YOU DIED", *hint = "Press A to continue";
++		const char *title = "YOU DIED", *hint = "Press A to restart the beach";
+ 
+ 		OSK_Fill( sx, sy, 0, 0, 640, 480, 0, 0, 0, 90 );
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
