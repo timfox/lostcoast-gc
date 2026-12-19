@@ -1,0 +1,56 @@
+--- a/engine/client/input/in_osk.c	2026-12-19 07:43:21.076682666 -0800
++++ b/engine/client/input/in_osk.c	2026-12-19 07:43:23.923742412 -0800
+@@ -663,29 +663,38 @@
+ 		{
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
+-			hint = Cvar_VariableValue( "joy_pitch" ) < 0 ? "Y  Look up/down: Inverted" : "Y  Look up/down: Normal";
+-			// Normal is shorter than Inverted, so anchor both at the Inverted row's left edge
+-			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( "Y  Look up/down: Inverted", OSK_FP )) / 2, 322 - up, hint, gold, OSK_FP );
+ 			{
++				// two columns: button names end at one edge, what they do starts at the next
++				const int edge = 266, gap = 18;
+ 				const float yaw = Cvar_VariableValue( "joy_yaw" );
+-				// the arrows come and go, so pad Slow and anchor all three at the Normal row's left edge
+-				const char *speed = yaw < 135.0f ? "D-Pad Left/Right    Look speed: Slow  >"
+-					: yaw < 195.0f ? "D-Pad Left/Right  < Look speed: Normal  >" : "D-Pad Left/Right  < Look speed: Fast";
++				// the arrows come and go, so pad Slow to keep its words under the others
++				const char *speed = yaw < 135.0f ? "  Look speed: Slow  >" : yaw < 195.0f ? "< Look speed: Normal  >" : "< Look speed: Fast";
++				const char *keys[4] = { "Y", "D-Pad Left/Right", "D-Pad Up/Down", "X" };
++				const char *acts[4] = {
++					Cvar_VariableValue( "joy_pitch" ) < 0 ? "Look up/down: Inverted" : "Look up/down: Normal", speed,
++					Cvar_VariableValue( "gc_rumble" ) < 0.5f ? "Rumble: Off" : "Rumble: On",
++					restart_armed ? "Press again to restart" : "Restart the beach" };
++				int i;
+ 
+-				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( "D-Pad Left/Right  < Look speed: Normal  >", OSK_FP )) / 2, 350 - up, speed, gold, OSK_FP );
++				for( i = 0; i < 4; i++ )
++				{
++					const int y = 322 + i * 28 - up;
++
++					OSK_TextFp( sx, sy, edge - OSK_TextWidthFp( keys[i], OSK_FP ), y, keys[i], gold, OSK_FP );
++					OSK_TextFp( sx, sy, edge + gap, y, acts[i], i == 3 && restart_armed ? red : gold, OSK_FP );
++				}
+ 			}
+-			hint = Cvar_VariableValue( "gc_rumble" ) < 0.5f ? "D-Pad Up/Down  Rumble: Off" : "D-Pad Up/Down  Rumble: On";
+-			// On is shorter than Off, so anchor both at the Off row's left edge
+-			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( "D-Pad Up/Down  Rumble: Off", OSK_FP )) / 2, 378 - up, hint, gold, OSK_FP );
+-			hint = restart_armed ? "X  Press again to restart" : "X  Restart the beach";
+-			// the armed text is longer, so anchor both at its left edge
+-			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( "X  Press again to restart", OSK_FP )) / 2, 406 - up, hint, restart_armed ? red : gold, OSK_FP );
+ 			{
+-				const char *quit = "Hold Z + Start  Quit";
++				const char *quitkeys = "Hold Z + Start";
+ 
+ 				if( warn )
+ 					OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( warn, OSK_FP )) / 2, 422, warn, red, OSK_FP );
+-				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( quit, OSK_FP )) / 2, warn ? 450 : 436, quit, gold, OSK_FP );
++				{
++					const int qy = warn ? 450 : 436;
++
++					OSK_TextFp( sx, sy, 266 - OSK_TextWidthFp( quitkeys, OSK_FP ), qy, quitkeys, gold, OSK_FP );
++					OSK_TextFp( sx, sy, 266 + 18, qy, "Quit", gold, OSK_FP );
++				}
+ 			}
+ 		}
+ 	}

@@ -50,3 +50,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0051: the pause card names the D-pad directions: Left/Right sets look speed, Up/Down toggles rumble (it only said D-Pad).
 - 0052: the death screen says what A does: "Press A to restart the beach" (it said "Press A to continue").
 - 0058: the pause card's Y row (Look up/down) keeps its label in place when you press Y (it re-centered on Normal and Inverted).
+- 0059: the pause card lines its rows up in two columns: button names end at one edge and what they do starts at the next (each row was centered by itself, so the left edges were ragged).
