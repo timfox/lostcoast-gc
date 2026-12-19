@@ -46,3 +46,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0046: with -gcprofile the server's per-move time is split into setup, pre-think, PM_Move, link and touch, post-think (developer tool; no change to play). Walking spends about 6 ms more in PM_Move than standing.
 - 0048: the pause card keeps the Quit row on screen when the memory-card warning shows (the rows lift a line; before, the warning pushed Quit off).
 - 0049: with -gcprofile each report line also shows where the player is (origin=x,y,z), so a walking replay can be traced to a place on the map (developer tool; no change to play).
+- 0051: the pause card names the D-pad directions: Left/Right sets look speed, Up/Down toggles rumble (it only said D-Pad).

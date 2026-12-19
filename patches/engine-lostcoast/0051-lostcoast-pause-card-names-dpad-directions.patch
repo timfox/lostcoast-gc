@@ -1,0 +1,18 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -667,12 +667,12 @@
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 322 - up, hint, gold, OSK_FP );
+ 			{
+ 				const float yaw = Cvar_VariableValue( "joy_yaw" );
+-				const char *speed = yaw < 135.0f ? "D-Pad  Look speed: Slow  >"
+-					: yaw < 195.0f ? "D-Pad  < Look speed: Normal  >" : "D-Pad  < Look speed: Fast";
++				const char *speed = yaw < 135.0f ? "D-Pad Left/Right  Look speed: Slow  >"
++					: yaw < 195.0f ? "D-Pad Left/Right  < Look speed: Normal  >" : "D-Pad Left/Right  < Look speed: Fast";
+ 
+ 				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( speed, OSK_FP )) / 2, 350 - up, speed, gold, OSK_FP );
+ 			}
+-			hint = Cvar_VariableValue( "gc_rumble" ) < 0.5f ? "D-Pad  Rumble: Off  (press for On)" : "D-Pad  Rumble: On  (press for Off)";
++			hint = Cvar_VariableValue( "gc_rumble" ) < 0.5f ? "D-Pad Up/Down  Rumble: Off" : "D-Pad Up/Down  Rumble: On";
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 378 - up, hint, gold, OSK_FP );
+ 			hint = restart_armed ? "X  Press again to restart" : "X  Restart the beach";
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 406 - up, hint, restart_armed ? red : gold, OSK_FP );
