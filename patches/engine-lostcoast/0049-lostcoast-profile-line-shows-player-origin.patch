@@ -1,0 +1,14 @@
+--- a/engine/platform/gamecube/perf_gamecube.c
++++ b/engine/platform/gamecube/perf_gamecube.c
+@@ -478,8 +478,9 @@
+ 	if( ++gc_prof_frames < GC_PROF_REPORT_FRAMES )
+ 		return;
+ 
+-	Con_Reportf( "Xash3D GameCube: profile frames=%d avg_frame=%.2fms state=%d\n",
+-		gc_prof_frames, ( now - gc_prof_window_start ) * 1000.0 / gc_prof_frames, cls.state );
++	Con_Reportf( "Xash3D GameCube: profile frames=%d avg_frame=%.2fms state=%d origin=%.0f,%.0f,%.0f\n",
++		gc_prof_frames, ( now - gc_prof_window_start ) * 1000.0 / gc_prof_frames, cls.state,
++		cl.simorg[0], cl.simorg[1], cl.simorg[2] );
+ 	for( i = 0; i < gc_prof_count; i++ )
+ 	{
+ 		if( !gc_prof_hits[i] )
