@@ -1,0 +1,17 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -730,10 +730,12 @@
+ 
+ 		// a dark red wash, like the edges that flashed while you were being hurt
+ 		OSK_Fill( sx, sy, 0, 0, 640, 480, 70, 0, 0, (int)( 130.0 * faded ));
+-		// the title and the hint come in with it
++		// the title comes in with it
+ 		memcpy( title_c, red, sizeof( title_c ));
+ 		memcpy( hint_c, white, sizeof( hint_c ));
+-		title_c[3] = hint_c[3] = (byte)( 255.0 * faded );
++		title_c[3] = (byte)( 255.0 * faded );
++		// the hint follows the title by a beat, so the eye lands on YOU DIED first
++		hint_c[3] = (byte)( 255.0 * Q_min( 1.0, Q_max( 0.0, ( faded - 0.5 ) * 2.0 )));
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, title_c, 6 );
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, hint_c, OSK_FP );
+ 	}
