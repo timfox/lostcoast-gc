@@ -1,0 +1,11 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -677,7 +677,7 @@
+ 			hint = restart_armed ? "X  Press again to restart" : "X  Restart the beach";
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 406 - up, hint, restart_armed ? red : gold, OSK_FP );
+ 			{
+-				const char *quit = "Z + Start (hold)  Quit";
++				const char *quit = "Hold Z + Start  Quit";
+ 
+ 				if( warn )
+ 					OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( warn, OSK_FP )) / 2, 422, warn, red, OSK_FP );
