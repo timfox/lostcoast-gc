@@ -1,0 +1,17 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -629,10 +629,12 @@
+ 		// at 25 health or less the edges stay faintly red and pulse slowly, like HL2's low-health warning
+ 		if( health > 0.0f && health <= 25.0f && !cl.paused && left_alpha < 60.0f )
+ 		{
+-			const float ph = (float)( cl.time * 0.8 ) - (int)( cl.time * 0.8 );
++			// at 10 or less it beats twice as fast and reaches deeper red
++			const float rate = health <= 10.0f ? 1.6f : 0.8f;
++			const float ph = (float)( cl.time * rate ) - (int)( cl.time * rate );
+ 			const float tri = ph < 0.5f ? ph * 2.0f : 2.0f - ph * 2.0f;
+ 
+-			left_alpha = 40.0f + 40.0f * tri;
++			left_alpha = health <= 10.0f ? 50.0f + 55.0f * tri : 40.0f + 40.0f * tri;
+ 			side = -1;
+ 		}
+ 		// game time stands still while paused, so the flash would sit over the pause card
