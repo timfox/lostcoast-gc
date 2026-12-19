@@ -1,0 +1,17 @@
+--- a/engine/client/input/in_osk.c	2026-12-19 13:43:59.784140004 -0800
++++ b/engine/client/input/in_osk.c	2026-12-19 13:46:03.230010791 -0800
+@@ -736,6 +736,14 @@
+ 		title_c[3] = (byte)( 255.0 * faded );
+ 		// the hint follows the title by a beat, so the eye lands on YOU DIED first
+ 		hint_c[3] = (byte)( 255.0 * Q_min( 1.0, Q_max( 0.0, ( faded - 0.5 ) * 2.0 )));
++		// once it is all in, the hint breathes slowly so it reads as waiting for a press
++		if( host.realtime - osk_died_at > 1.5 )
++		{
++			const double ph = fmod( host.realtime - osk_died_at - 1.5, 2.0 ) / 2.0;
++			const double tri = ph < 0.5 ? ph * 2.0 : ( 1.0 - ph ) * 2.0;
++
++			hint_c[3] = (byte)( 255.0 * ( 0.55 + 0.45 * tri ));
++		}
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, title_c, 6 );
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, hint_c, OSK_FP );
+ 	}
