@@ -1,0 +1,25 @@
+--- a/engine/client/input/in_osk.c	2026-12-19 12:51:20.911426075 -0800
++++ b/engine/client/input/in_osk.c	2026-12-19 12:59:14.546803132 -0800
+@@ -719,6 +719,7 @@
+ 	{
+ 		const char *title = "YOU DIED", *hint = "Press A to restart the beach";
+ 		double faded;
++		rgba_t title_c, hint_c;
+ 
+ 		// the wash comes in over a second instead of snapping on
+ 		if( osk_died_at <= 0.0 || host.realtime < osk_died_at )
+@@ -729,8 +730,12 @@
+ 
+ 		// a dark red wash, like the edges that flashed while you were being hurt
+ 		OSK_Fill( sx, sy, 0, 0, 640, 480, 70, 0, 0, (int)( 130.0 * faded ));
+-		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, red, 6 );
+-		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
++		// the title and the hint come in with it
++		memcpy( title_c, red, sizeof( title_c ));
++		memcpy( hint_c, white, sizeof( hint_c ));
++		title_c[3] = hint_c[3] = (byte)( 255.0 * faded );
++		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, title_c, 6 );
++		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, hint_c, OSK_FP );
+ 	}
+ 	else
+ 		osk_died_at = 0.0;
