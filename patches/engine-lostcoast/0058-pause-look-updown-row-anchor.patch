@@ -1,0 +1,12 @@
+--- a/engine/client/input/in_osk.c	2026-12-19 06:42:06.604784158 -0800
++++ b/engine/client/input/in_osk.c	2026-12-19 06:42:06.605547021 -0800
+@@ -664,7 +664,8 @@
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
+ 			hint = Cvar_VariableValue( "joy_pitch" ) < 0 ? "Y  Look up/down: Inverted" : "Y  Look up/down: Normal";
+-			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 322 - up, hint, gold, OSK_FP );
++			// Normal is shorter than Inverted, so anchor both at the Inverted row's left edge
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( "Y  Look up/down: Inverted", OSK_FP )) / 2, 322 - up, hint, gold, OSK_FP );
+ 			{
+ 				const float yaw = Cvar_VariableValue( "joy_yaw" );
+ 				// the arrows come and go, so pad Slow and anchor all three at the Normal row's left edge

@@ -49,3 +49,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0049: with -gcprofile each report line also shows where the player is (origin=x,y,z), so a walking replay can be traced to a place on the map (developer tool; no change to play).
 - 0051: the pause card names the D-pad directions: Left/Right sets look speed, Up/Down toggles rumble (it only said D-Pad).
 - 0052: the death screen says what A does: "Press A to restart the beach" (it said "Press A to continue").
+- 0058: the pause card's Y row (Look up/down) keeps its label in place when you press Y (it re-centered on Normal and Inverted).
