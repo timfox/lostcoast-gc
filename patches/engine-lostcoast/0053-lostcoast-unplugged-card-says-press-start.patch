@@ -1,0 +1,11 @@
+--- /proc/self/fd/11	2026-12-19 01:29:06.459122068 -0800
++++ b/engine/client/input/in_osk.c	2026-12-19 01:27:01.039862273 -0800
+@@ -552,7 +552,7 @@
+ {
+ 	static const rgba_t gold = { 255, 176, 0, 255 };
+ 	static const rgba_t white = { 255, 255, 255, 255 };
+-	static const char *lines[] = { "Controller disconnected", "Connect a controller", "to port 1 to continue" };
++	static const char *lines[] = { "Controller disconnected", "Connect a controller", "to port 1, then Start" };
+ 	const int fp = 2, n = 3, chars = 23;
+ 	const osk_notice_rect_t r = OSK_NoticeRect( n, chars, fp );
+ 	int i;

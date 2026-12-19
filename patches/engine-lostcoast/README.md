@@ -28,6 +28,7 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0028: pausing holds an actor's voice line. It stops with the pause screen and carries on from the same word at resume (it used to keep reading underneath).
 - 0029: unplugging the controller pauses the game. It stays paused when the controller comes back, until Start is pressed.
 - 0030: X on the pause card restarts the beach. It asks once ("Press again to restart"); any other button takes the question back.
+- 0053: the controller-unplugged card now says "to port 1, then Start", since the game stays paused until Start is pressed.
 - 0031: Z+Start (quit to the loader) needs a two-second hold, so pausing while crouched pauses instead of quitting.
 - 0032: D-pad Left/Right on the pause card sets the C-stick look speed: Slow, Normal or Fast. It keeps the invert setting and lasts through a restart.
 - 0033: holding Z+Start shows a "Keep holding to quit" bar that fills over the two seconds. Letting go clears it and you stay in the game.
