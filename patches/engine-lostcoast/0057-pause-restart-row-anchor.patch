@@ -1,0 +1,12 @@
+--- a/engine/client/input/in_osk.c	2026-12-19 06:15:13.272728332 -0800
++++ b/engine/client/input/in_osk.c	2026-12-19 06:15:13.289680714 -0800
+@@ -677,7 +677,8 @@
+ 			// On is shorter than Off, so anchor both at the Off row's left edge
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( "D-Pad Up/Down  Rumble: Off", OSK_FP )) / 2, 378 - up, hint, gold, OSK_FP );
+ 			hint = restart_armed ? "X  Press again to restart" : "X  Restart the beach";
+-			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 406 - up, hint, restart_armed ? red : gold, OSK_FP );
++			// the armed text is longer, so anchor both at its left edge
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( "X  Press again to restart", OSK_FP )) / 2, 406 - up, hint, restart_armed ? red : gold, OSK_FP );
+ 			{
+ 				const char *quit = "Hold Z + Start  Quit";
+ 
