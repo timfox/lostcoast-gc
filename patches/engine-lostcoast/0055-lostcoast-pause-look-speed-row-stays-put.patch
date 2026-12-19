@@ -1,0 +1,16 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -667,10 +667,11 @@
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 322 - up, hint, gold, OSK_FP );
+ 			{
+ 				const float yaw = Cvar_VariableValue( "joy_yaw" );
+-				const char *speed = yaw < 135.0f ? "D-Pad Left/Right  Look speed: Slow  >"
++				// the arrows come and go, so pad Slow and anchor all three at the Normal row's left edge
++				const char *speed = yaw < 135.0f ? "D-Pad Left/Right    Look speed: Slow  >"
+ 					: yaw < 195.0f ? "D-Pad Left/Right  < Look speed: Normal  >" : "D-Pad Left/Right  < Look speed: Fast";
+ 
+-				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( speed, OSK_FP )) / 2, 350 - up, speed, gold, OSK_FP );
++				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( "D-Pad Left/Right  < Look speed: Normal  >", OSK_FP )) / 2, 350 - up, speed, gold, OSK_FP );
+ 			}
+ 			hint = Cvar_VariableValue( "gc_rumble" ) < 0.5f ? "D-Pad Up/Down  Rumble: Off" : "D-Pad Up/Down  Rumble: On";
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 378 - up, hint, gold, OSK_FP );
