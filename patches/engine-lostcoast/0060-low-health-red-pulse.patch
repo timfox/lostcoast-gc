@@ -1,0 +1,18 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -626,6 +626,15 @@
+ 			side = GC_LocalPlayerHurtSide();
+ 		}
+ 		last_health = health;
++		// at 25 health or less the edges stay faintly red and pulse slowly, like HL2's low-health warning
++		if( health > 0.0f && health <= 25.0f && !cl.paused && left_alpha < 60.0f )
++		{
++			const float ph = (float)( cl.time * 0.8 ) - (int)( cl.time * 0.8 );
++			const float tri = ph < 0.5f ? ph * 2.0f : 2.0f - ph * 2.0f;
++
++			left_alpha = 40.0f + 40.0f * tri;
++			side = -1;
++		}
+ 		// game time stands still while paused, so the flash would sit over the pause card
+ 		if( left_alpha >= 1.0f && !cl.paused )
+ 		{
