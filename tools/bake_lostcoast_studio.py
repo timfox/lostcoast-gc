@@ -2080,6 +2080,21 @@ def npc_spawns(src_bsp: Path, have: set[str], vpks=None, game_dirs=()) -> list[d
 			if name in started and f not in mine and name in IO_ENDING:
 				out.append({"raw": {"classname": "lc_scene", "origin": e.get("origin", "0 0 0"),
 					"targetname": name, "lc_file": f}})
+	# The church doors (prop_door_rotating, spawned ajar): lc_door turns
+	# the prop (the renderer's, GC_PropPose) shut on the map's Close and
+	# blocks the doorway; the master's box spans the two hinges.
+	for e in ents:
+		if e.get("classname") != "prop_door_rotating" or not e.get("targetname"):
+			continue
+		ajar = e.get("ajarangles", e.get("angles", "0 0 0")) if e.get("spawnpos") == "3" else e.get("angles", "0 0 0")
+		raw = {"classname": "lc_door", "origin": e.get("origin", "0 0 0"), "targetname": e["targetname"].lower(),
+			"lc_open": ajar, "lc_shut": e.get("angles", "0 0 0"), "lc_speed": e.get("speed", "100")}
+		slave = next((x for x in ents if (x.get("targetname") or "").lower() == (e.get("slavename") or "-").lower()), None)
+		if slave:
+			a_, b_ = _parse3(e["origin"]), _parse3(slave.get("origin", "0 0 0"))
+			raw["lc_box"] = " ".join(f"{v:g}" for v in (min(a_[0], b_[0]) - 8, min(a_[1], b_[1]) - 8, a_[2],
+				max(a_[0], b_[0]) + 8, max(a_[1], b_[1]) + 8, a_[2] + 112))
+		out.append({"raw": raw})
 	# The rear canisters (env_headcrabcanister, HeadcrabType 2, already
 	# landed): lc_canister lets its poison headcrabs out when the map's I/O
 	# opens it (OpenCanister, SpawnHeadcrabs).
