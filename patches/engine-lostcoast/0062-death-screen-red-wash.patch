@@ -1,0 +1,12 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -716,7 +716,8 @@
+ 	{
+ 		const char *title = "YOU DIED", *hint = "Press A to restart the beach";
+ 
+-		OSK_Fill( sx, sy, 0, 0, 640, 480, 0, 0, 0, 90 );
++		// a dark red wash, like the edges that flashed while you were being hurt
++		OSK_Fill( sx, sy, 0, 0, 640, 480, 70, 0, 0, 130 );
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
+ 	}
