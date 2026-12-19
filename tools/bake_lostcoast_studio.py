@@ -2035,6 +2035,14 @@ def npc_spawns(src_bsp: Path, have: set[str], vpks=None, game_dirs=()) -> list[d
 			keys = {"lc_kind": "fade", "lc_wav": e.get("rendercolor", "0 0 0"), "lc_amp": e.get("renderamt", "255"),
 				"lc_dur": e.get("duration", "2"), "lc_freq": e.get("holdtime", "0"),
 				"lc_radius": e.get("spawnflags", "0"), "lc_global": "1"}
+		elif cls == "light" and int(e.get("style", "0") or 0) >= 32:
+			# a switchable light (light_warning, the gun room's red alarm):
+			# the port has no switchable lightmaps, so it is a dynamic light
+			# of the map's colour, reach and style pattern
+			keys = {"lc_kind": "light", "lc_wav": e.get("_light", "255 255 255 200"),
+				"lc_radius": e.get("_distance", "0") if float(e.get("_distance", "0") or 0) > 0 else "256",
+				"lc_style": SOURCE_LIGHTSTYLES.get(int(e.get("defaultstyle", "0") or 0), "m"),
+				"lc_global": "0" if int(e.get("spawnflags", "0") or 0) & 1 else "1"}  # (1: starts dark)
 		elif cls == "point_clientcommand":
 			keys = {"lc_kind": "command"}
 		elif cls == "env_explosion":
@@ -2230,6 +2238,16 @@ def patch_stub_bsp(stub: Path, spawns: list[dict]) -> None:
 	struct.pack_into("<ii", d, 4, new_off, len(blob))
 	stub.write_bytes(bytes(d))
 	print(f"  stub bsp: {len(spawns) - nraw} characters + {nraw} path_corners -> {stub}")
+
+
+# Source's light styles (the light entity's defaultstyle): a..z for 0..2
+SOURCE_LIGHTSTYLES = {
+	0: "m", 1: "mmnmmommommnonmmonqnmmo", 2: "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba",
+	3: "mmmmmaaaaammmmmaaaaaabcdefgabcdefg", 4: "mamamamamama", 5: "jklmnopqrstuvwxyzyxwvutsrqponmlkj",
+	6: "nmonqnmomnmomomno", 7: "mmmaaaabcdefgmmmmaaaammmaamm", 8: "mmmaaammmaaammmabcdefaaaammmmabcdefmmmaaaa",
+	9: "aaaaaaaazzzzzzzz", 10: "mmamammmmammamamaaamammma", 11: "abcdefghijklmnopqrrqponmlkjihgfedcba",
+	12: "mmnnmmnnnmmnn",
+}
 
 
 def main() -> int:
