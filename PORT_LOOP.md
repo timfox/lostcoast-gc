@@ -31,3 +31,11 @@ Tim's goal: keep improving the Half-Life 2: Lost Coast GameCube port in small, v
 - Environment: devkitPro is at `/opt/devkitpro` (`export DEVKITPRO=/opt/devkitpro DEVKITPPC=/opt/devkitpro/devkitPPC`). The drive `/run/media/tim/Expansion` is NOT mounted; the live shared engine is `/run/media/tim/Expansion1/xash3d-gc`. Many `engine` symlinks and old worktrees still point at the unmounted path; use your own engine worktree (see below) and the repo's env overrides instead.
 - Keep GPU use to a minimum (the GPU is busy with other jobs until Dec 11 08:00 PT); Dolphin runs should use software/low-cost rendering where the scripts allow.
 - Lost Coast focus: the playable d2_lostcoast slice: water, lighting, cliffs, NPC/Combine behaviour, memory and frame pacing on GameCube. Lost Coast engine commits go on your engine branch and are pushed to origin under that branch name.
+
+## NON-INTERACTIVE ROUND RULES (Tim, Dec 11 2026, overrides AGENTS.md handoff rules for loop rounds)
+- Nobody is watching this run, so there's nobody to answer questions. NEVER end a round by asking permission. Decide and act.
+- You are authorized to claim, log and close the round in `.port-work/LOG.md` inside this worktree INSTEAD of ~/GopexLLC/HANDOFF.md or any file outside the worktree. Don't touch files outside the worktree.
+- Every round must make one concrete, testable change: edit code, build, run it in Dolphin or the headless test, and capture evidence. A round that only reads or plans is a failed round. If blocked, pick the next item on the list.
+- Commit signing times out: if `git commit` hangs or fails on signing, stage the work, note it in LOG.md and keep going (Tim will fix signing). Never force-push.
+- Keep capture files small. The disk is nearly full.
+- Never turn on Dolphin DumpTextures (or other dump options) in GFX.ini. Tim wants it off.

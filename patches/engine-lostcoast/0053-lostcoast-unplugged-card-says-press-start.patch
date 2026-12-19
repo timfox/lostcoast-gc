@@ -1,4 +1,4 @@
---- /proc/self/fd/11	2026-12-19 01:29:06.459122068 -0800
+--- a/engine/client/input/in_osk.c
 +++ b/engine/client/input/in_osk.c	2026-12-19 01:27:01.039862273 -0800
 @@ -552,7 +552,7 @@
  {
