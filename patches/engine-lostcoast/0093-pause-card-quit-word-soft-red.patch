@@ -1,0 +1,12 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -799,3 +799,8 @@
+ 					OSK_TextFp( sx, sy, 266 - OSK_TextWidthFp( quitkeys, OSK_FP ), qy, quitkeys, gold, OSK_FP );
+-					OSK_TextFp( sx, sy, 266 + 18, qy, "Quit", gold, OSK_FP );
++					{
++						// Quit ends the session, so its word is a soft red while the key stays gold
++						const rgba_t soft_red = { 230, 100, 80, 255 };
++
++						OSK_TextFp( sx, sy, 266 + 18, qy, "Quit", soft_red, OSK_FP );
++					}
+ 				}
