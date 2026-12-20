@@ -1,0 +1,13 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -835,3 +835,10 @@
+ 			OSK_Fill( sx, sy, 140, 58, 2, 104, 255, 176, 0, 200 );
+ 			OSK_Fill( sx, sy, 498, 58, 2, 104, 255, 176, 0, 200 );
++			{
++				// a dark shadow under the text matches the pause card rows
++				rgba_t shade = { 0, 0, 0, 200 };
++
++				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, OSK_FP )) / 2 + 1, 75, title, shade, OSK_FP );
++				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2 + 1, 131, hint, shade, OSK_FP );
++			}
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, OSK_FP )) / 2, 74, title, gold, OSK_FP );

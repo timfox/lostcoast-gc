@@ -60,3 +60,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0082: the pause card has a thin amber frame, matching the quit-hold panel.
 - 0083: the pause card has a darker panel inside its frame so the text reads over the bright beach.
 - 0084: the quit-hold progress bar has a thin amber outline.
+- 0085: the "Keep holding to quit" title and hint have a dark drop shadow.
