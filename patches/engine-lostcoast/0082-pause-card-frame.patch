@@ -1,0 +1,14 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -672,6 +672,11 @@
+ 		const int up = warn ? 14 : 0;
+ 
+ 		OSK_Fill( sx, sy, 0, 0, 640, 480, 0, 0, 0, 110 );
++		// thin amber frame around the card, like the quit-hold panel
++		OSK_Fill( sx, sy, 48, 150, 544, 2, 255, 176, 0, 200 );
++		OSK_Fill( sx, sy, 48, 470, 544, 2, 255, 176, 0, 200 );
++		OSK_Fill( sx, sy, 48, 150, 2, 322, 255, 176, 0, 200 );
++		OSK_Fill( sx, sy, 590, 150, 2, 322, 255, 176, 0, 200 );
+ 		// the "controller disconnected" box takes the card's place until a pad is back
+ 		if( !GC_PadMissingNotice( ))
+ 		{
