@@ -1,0 +1,12 @@
+--- a/engine/client/input/in_osk.c	2026-12-20 05:49:58.955897812 -0800
++++ b/engine/client/input/in_osk.c	2026-12-20 05:49:58.956536664 -0800
+@@ -702,6 +702,9 @@
+ 		// and a small bright mark at the middle of the top and bottom edges, so the frame reads as finished
+ 		OSK_Fill( sx, sy, 318, 149, 5, 4, 255, 215, 90, 255 );
+ 		OSK_Fill( sx, sy, 318, 469, 5, 4, 255, 215, 90, 255 );
++		// and the same on the left and right edges, so all four sides match
++		OSK_Fill( sx, sy, 47, 309, 4, 5, 255, 215, 90, 255 );
++		OSK_Fill( sx, sy, 589, 309, 4, 5, 255, 215, 90, 255 );
+ 		// the "controller disconnected" box takes the card's place until a pad is back
+ 		if( !GC_PadMissingNotice( ))
+ 		{
