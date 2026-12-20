@@ -1,0 +1,16 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -731,10 +731,11 @@
+ 				if( warn )
+ 				{
+ 					// the same dark shadow as the other rows keeps the warning readable over the beach
++					// it sits 4 px higher so it clears the rule above Quit
+ 					rgba_t shade = { 0, 0, 0, 200 };
+ 
+-					OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( warn, OSK_FP )) / 2 + 1, 422 + 1, warn, shade, OSK_FP );
+-					OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( warn, OSK_FP )) / 2, 422, warn, red, OSK_FP );
++					OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( warn, OSK_FP )) / 2 + 1, 418 + 1, warn, shade, OSK_FP );
++					OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( warn, OSK_FP )) / 2, 418, warn, red, OSK_FP );
+ 				}
+ 				{
+ 					const int qy = warn ? 450 : 436;
