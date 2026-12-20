@@ -61,3 +61,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0083: the pause card has a darker panel inside its frame so the text reads over the bright beach.
 - 0084: the quit-hold progress bar has a thin amber outline.
 - 0085: the "Keep holding to quit" title and hint have a dark drop shadow.
+- 0086: Rumble: Off on the pause card reads in a dimmer gold than the settings that are live.
