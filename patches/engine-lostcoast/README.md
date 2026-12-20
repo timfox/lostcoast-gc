@@ -56,3 +56,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0078: the pause card's button rows have the same dark drop shadow as the title.
 - 0079: the pause card's Quit row has the same dark drop shadow as the other rows.
 - 0080: the pause card's memory-card warning line has the same dark drop shadow as the other rows.
+- 0081: the "Keep holding to quit" panel has a thin amber frame, so it reads as a card over the bright beach.

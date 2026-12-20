@@ -1,0 +1,14 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -822,6 +822,11 @@
+ 			const char *title = "Keep holding to quit", *hint = "Let go to stay";
+ 
+ 			OSK_Fill( sx, sy, 140, 58, 360, 104, 0, 0, 0, 190 );
++			/* thin amber frame so the panel reads as a card over the bright beach */
++			OSK_Fill( sx, sy, 140, 58, 360, 2, 255, 176, 0, 200 );
++			OSK_Fill( sx, sy, 140, 160, 360, 2, 255, 176, 0, 200 );
++			OSK_Fill( sx, sy, 140, 58, 2, 104, 255, 176, 0, 200 );
++			OSK_Fill( sx, sy, 498, 58, 2, 104, 255, 176, 0, 200 );
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, OSK_FP )) / 2, 74, title, gold, OSK_FP );
+ 			OSK_Fill( sx, sy, 170, 104, 300, 12, 70, 55, 10, 220 );
+ 			OSK_Fill( sx, sy, 170, 104, (int)( 300.0f * hold ), 12, 255, 176, 0, 255 );
