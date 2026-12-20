@@ -1,0 +1,23 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -668,8 +668,9 @@
+ 		const char *title = "PAUSED", *hint = "Press Start to resume";
+ 		extern const char *GC_LookSettingsWarning( void );
+ 		const char *warn = GC_LookSettingsWarning();
+-		// a card warning takes a line, so lift the rows to keep Quit on screen
+-		const int up = warn ? 14 : 0;
++		// a card warning takes a line, so lift the rows and tighten their spacing to keep Quit on screen
++		// and leave the first row clear of the rule under the hint
++		const int up = warn ? 10 : 0, pitch = warn ? 26 : 28;
+ 
+ 		OSK_Fill( sx, sy, 0, 0, 640, 480, 0, 0, 0, 110 );
+ 		// a darker panel inside the frame so the text reads over the bright beach
+@@ -712,7 +713,7 @@
+ 
+ 				for( i = 0; i < 4; i++ )
+ 				{
+-					const int y = 322 + i * 28 - up;
++					const int y = 322 + i * pitch - up;
+ 
+ 					{
+ 						// the same dark shadow as the title keeps the rows readable over the beach
