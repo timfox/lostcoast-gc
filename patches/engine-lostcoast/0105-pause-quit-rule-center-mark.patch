@@ -1,0 +1,11 @@
+--- a/engine/client/input/in_osk.c	2026-12-20 05:00:16.763366963 -0800
++++ b/engine/client/input/in_osk.c	2026-12-20 05:00:16.793623591 -0800
+@@ -785,6 +785,8 @@
+ 					OSK_Fill( sx, sy, 120, qy - 9, 400, 1, 0, 0, 0, 160 );
+ 					OSK_Fill( sx, sy, 120, qy - 11, 3, 3, 255, 215, 90, 255 );
+ 					OSK_Fill( sx, sy, 517, qy - 11, 3, 3, 255, 215, 90, 255 );
++					// and a small bright mark at its middle, matching the other two rules
++					OSK_Fill( sx, sy, 318, qy - 12, 5, 5, 255, 215, 90, 255 );
+ 
+ 					{
+ 						// the same dark shadow as the other rows keeps the Quit line readable over the beach
