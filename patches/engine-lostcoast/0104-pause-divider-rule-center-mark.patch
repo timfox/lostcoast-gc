@@ -1,0 +1,11 @@
+--- a/engine/client/input/in_osk.c	2026-12-20 04:43:05.687119486 -0800
++++ b/engine/client/input/in_osk.c	2026-12-20 04:43:05.703834561 -0800
+@@ -731,6 +731,8 @@
+ 			// small bright caps on the rule's ends
+ 			OSK_Fill( sx, sy, 120, 303, 3, 3, 255, 215, 90, 255 );
+ 			OSK_Fill( sx, sy, 517, 303, 3, 3, 255, 215, 90, 255 );
++			// and a small bright mark at its middle, matching the rule under the title
++			OSK_Fill( sx, sy, 318, 302, 5, 5, 255, 215, 90, 255 );
+ 			{
+ 				// two columns: button names end at one edge, what they do starts at the next
+ 				const int edge = 266, gap = 18;
