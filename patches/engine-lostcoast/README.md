@@ -53,3 +53,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0059: the pause card lines its rows up in two columns: button names end at one edge and what they do starts at the next (each row was centered by itself, so the left edges were ragged).
 - 0060: at 25 health or less the screen edges stay faintly red and pulse slowly (HL2-style low-health warning).
 - 0077: the PAUSED title and the hint under it have a dark drop shadow, so they read over the bright beach.
+- 0078: the pause card's button rows have the same dark drop shadow as the title.

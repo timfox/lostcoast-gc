@@ -1,0 +1,16 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -701,6 +701,13 @@
+ 				{
+ 					const int y = 322 + i * 28 - up;
+ 
++					{
++						// the same dark shadow as the title keeps the rows readable over the beach
++						rgba_t shade = { 0, 0, 0, 200 };
++
++						OSK_TextFp( sx, sy, edge - OSK_TextWidthFp( keys[i], OSK_FP ) + 1, y + 1, keys[i], shade, OSK_FP );
++						OSK_TextFp( sx, sy, edge + gap + 1, y + 1, acts[i], shade, OSK_FP );
++					}
+ 					OSK_TextFp( sx, sy, edge - OSK_TextWidthFp( keys[i], OSK_FP ), y, keys[i], gold, OSK_FP );
+ 					OSK_TextFp( sx, sy, edge + gap, y, acts[i], i == 3 && restart_armed ? red : gold, OSK_FP );
+ 				}
