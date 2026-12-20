@@ -1,0 +1,16 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -716,7 +716,13 @@
+ 				const char *quitkeys = "Hold Z + Start";
+ 
+ 				if( warn )
++				{
++					// the same dark shadow as the other rows keeps the warning readable over the beach
++					rgba_t shade = { 0, 0, 0, 200 };
++
++					OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( warn, OSK_FP )) / 2 + 1, 422 + 1, warn, shade, OSK_FP );
+ 					OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( warn, OSK_FP )) / 2, 422, warn, red, OSK_FP );
++				}
+ 				{
+ 					const int qy = warn ? 450 : 436;
+ 
