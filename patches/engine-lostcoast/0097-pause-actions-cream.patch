@@ -1,0 +1,20 @@
+--- a/engine/client/input/in_osk.c	2026-12-20 01:52:40.324181746 -0800
++++ b/engine/client/input/in_osk.c	2026-12-20 01:52:40.325472575 -0800
+@@ -709,6 +709,8 @@
+ 				const int edge = 266, gap = 18;
+ 				// Rumble Off reads dimmer than the live settings
+ 				const rgba_t dim = { 150, 110, 40, 255 };
++				// what each key does is warm cream, so the gold key names stand apart from it
++				const rgba_t cream = { 240, 225, 175, 255 };
+ 				const float yaw = Cvar_VariableValue( "joy_yaw" );
+ 				// the arrows come and go, so pad Slow to keep its words under the others
+ 				const char *speed = yaw < 135.0f ? "  Look speed: Slow  >" : yaw < 195.0f ? "< Look speed: Normal  >" : "< Look speed: Fast";
+@@ -731,7 +733,7 @@
+ 						OSK_TextFp( sx, sy, edge + gap + 1, y + 1, acts[i], shade, OSK_FP );
+ 					}
+ 					OSK_TextFp( sx, sy, edge - OSK_TextWidthFp( keys[i], OSK_FP ), y, keys[i], i == 3 && restart_armed ? red : gold, OSK_FP );
+-					OSK_TextFp( sx, sy, edge + gap, y, acts[i], i == 3 && restart_armed ? red : ( i == 2 && Cvar_VariableValue( "gc_rumble" ) < 0.5f ) ? dim : gold, OSK_FP );
++					OSK_TextFp( sx, sy, edge + gap, y, acts[i], i == 3 && restart_armed ? red : ( i == 2 && Cvar_VariableValue( "gc_rumble" ) < 0.5f ) ? dim : cream, OSK_FP );
+ 				}
+ 			}
+ 			{
