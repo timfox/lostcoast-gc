@@ -64,3 +64,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0086: Rumble: Off on the pause card reads in a dimmer gold than the settings that are live.
 - 0087: when restart is armed, the X key on the pause card turns red along with its 'Press again to restart' text.
 - 0088: a thin amber rule on the pause card separates the PAUSED title and hint from the settings rows.
+- 0089: a thin amber rule on the pause card sets the Quit line apart from the settings rows.

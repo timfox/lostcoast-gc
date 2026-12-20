@@ -1,0 +1,12 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -737,6 +737,9 @@
+ 				{
+ 					const int qy = warn ? 450 : 436;
+ 
++					// a thin amber rule sets the Quit line apart from the settings above it
++					OSK_Fill( sx, sy, 120, qy - 10, 400, 1, 255, 176, 0, 140 );
++
+ 					{
+ 						// the same dark shadow as the other rows keeps the Quit line readable over the beach
+ 						rgba_t shade = { 0, 0, 0, 200 };
