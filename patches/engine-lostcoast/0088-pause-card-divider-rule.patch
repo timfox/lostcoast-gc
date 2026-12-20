@@ -1,0 +1,11 @@
+--- a/engine/client/input/in_osk.c	2026-12-19 22:56:08.581374660 -0800
++++ b/engine/client/input/in_osk.c	2026-12-19 22:56:08.582843205 -0800
+@@ -691,6 +691,8 @@
+ 			}
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
++			// a thin amber rule separates the title and hint from the settings rows
++			OSK_Fill( sx, sy, 120, 304, 400, 1, 255, 176, 0, 140 );
+ 			{
+ 				// two columns: button names end at one edge, what they do starts at the next
+ 				const int edge = 266, gap = 18;
