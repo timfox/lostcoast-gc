@@ -1,0 +1,12 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -758,6 +758,9 @@
+ 			// the rules are as wide as the title, so they frame it exactly
+ 			const int rw = (int)( (double)OSK_TextWidthFp( title, 6 ) * faded ) & ~1;
+ 
++			// the rules carry a thin dark shadow like the text, so they hold over the bright beach
++			OSK_Fill( sx, sy, 320 - rw / 2 + 2, 246 + 2, rw, 2, 0, 0, 0, (int)( 200.0 * faded ));
++			OSK_Fill( sx, sy, 320 - rw / 2 + 2, 164 + 2, rw, 2, 0, 0, 0, (int)( 200.0 * faded ));
+ 			OSK_Fill( sx, sy, 320 - rw / 2, 246, rw, 2, red[0], red[1], red[2], (int)( 255.0 * faded ));
+ 			// a matching rule above the title closes the frame around it
+ 			OSK_Fill( sx, sy, 320 - rw / 2, 164, rw, 2, red[0], red[1], red[2], (int)( 255.0 * faded ));
