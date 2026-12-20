@@ -58,3 +58,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0080: the pause card's memory-card warning line has the same dark drop shadow as the other rows.
 - 0081: the "Keep holding to quit" panel has a thin amber frame, so it reads as a card over the bright beach.
 - 0082: the pause card has a thin amber frame, matching the quit-hold panel.
+- 0083: the pause card has a darker panel inside its frame so the text reads over the bright beach.

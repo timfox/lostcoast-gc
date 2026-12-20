@@ -1,0 +1,11 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -672,6 +672,8 @@
+ 		const int up = warn ? 14 : 0;
+ 
+ 		OSK_Fill( sx, sy, 0, 0, 640, 480, 0, 0, 0, 110 );
++		// a darker panel inside the frame so the text reads over the bright beach
++		OSK_Fill( sx, sy, 50, 152, 540, 318, 0, 0, 0, 90 );
+ 		// thin amber frame around the card, like the quit-hold panel
+ 		OSK_Fill( sx, sy, 48, 150, 544, 2, 255, 176, 0, 200 );
+ 		OSK_Fill( sx, sy, 48, 470, 544, 2, 255, 176, 0, 200 );
