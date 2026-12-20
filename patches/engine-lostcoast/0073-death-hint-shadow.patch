@@ -1,0 +1,16 @@
+--- a/engine/client/input/in_osk.c	2026-12-19 16:19:44.643137769 -0800
++++ b/engine/client/input/in_osk.c
+@@ -762,6 +762,13 @@
+ 			// a matching rule above the title closes the frame around it
+ 			OSK_Fill( sx, sy, 320 - rw / 2, 164, rw, 2, red[0], red[1], red[2], (int)( 255.0 * faded ));
+ 		}
++		// the hint gets the same dark shadow, so it stays readable over the bright beach
++		{
++			rgba_t hshade = { 0, 0, 0, 0 };
++
++			hshade[3] = (byte)( 200.0 * ( hint_c[3] / 255.0 ));
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2 + 2, 276 + 2, hint, hshade, OSK_FP );
++		}
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, hint_c, OSK_FP );
+ 	}
+ 	else
