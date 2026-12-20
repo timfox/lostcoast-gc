@@ -1,0 +1,16 @@
+--- a/engine/client/input/in_osk.c	2026-12-20 01:34:30.785169208 -0800
++++ b/engine/client/input/in_osk.c	2026-12-20 01:34:30.806349083 -0800
+@@ -760,7 +760,12 @@
+ 						OSK_TextFp( sx, sy, 266 - OSK_TextWidthFp( quitkeys, OSK_FP ) + 1, qy + 1, quitkeys, shade, OSK_FP );
+ 						OSK_TextFp( sx, sy, 266 + 18 + 1, qy + 1, "Quit", shade, OSK_FP );
+ 					}
+-					OSK_TextFp( sx, sy, 266 - OSK_TextWidthFp( quitkeys, OSK_FP ), qy, quitkeys, gold, OSK_FP );
++					{
++						// the Quit chord reads a step dimmer than the everyday settings keys
++						const rgba_t quiet_gold = { 205, 150, 25, 255 };
++
++						OSK_TextFp( sx, sy, 266 - OSK_TextWidthFp( quitkeys, OSK_FP ), qy, quitkeys, quiet_gold, OSK_FP );
++					}
+ 					{
+ 						// Quit ends the session, so its word is a soft red while the key stays gold
+ 						const rgba_t soft_red = { 230, 100, 80, 255 };
