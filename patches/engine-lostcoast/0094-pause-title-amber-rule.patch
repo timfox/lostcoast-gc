@@ -1,0 +1,12 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -692,6 +692,9 @@
+ 			}
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
++			// a short amber rule under the title sets PAUSED apart from its hint
++			OSK_Fill( sx, sy, 240, 244, 160, 1, 255, 176, 0, 140 );
++			OSK_Fill( sx, sy, 240, 245, 160, 1, 0, 0, 0, 160 );
+ 			// a thin amber rule separates the title and hint from the settings rows
+ 			// a dark line just under it lifts the rule off the sand
+ 			OSK_Fill( sx, sy, 120, 305, 400, 1, 0, 0, 0, 160 );
