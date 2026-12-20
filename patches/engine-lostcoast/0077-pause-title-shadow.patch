@@ -1,0 +1,16 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -675,6 +675,13 @@
+ 		// the "controller disconnected" box takes the card's place until a pad is back
+ 		if( !GC_PadMissingNotice( ))
+ 		{
++			{
++				// dark shadows keep the card readable over the bright beach
++				rgba_t shade = { 0, 0, 0, 200 };
++
++				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2 + 3, 176 + 3, title, shade, 6 );
++				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2 + 1, 276 + 1, hint, shade, OSK_FP );
++			}
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
+ 			{
