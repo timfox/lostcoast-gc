@@ -1,0 +1,19 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -692,6 +692,8 @@
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
+ 			// a thin amber rule separates the title and hint from the settings rows
++			// a dark line just under it lifts the rule off the sand
++			OSK_Fill( sx, sy, 120, 305, 400, 1, 0, 0, 0, 160 );
+ 			OSK_Fill( sx, sy, 120, 304, 400, 1, 255, 176, 0, 140 );
+ 			{
+ 				// two columns: button names end at one edge, what they do starts at the next
+@@ -739,6 +741,7 @@
+ 
+ 					// a thin amber rule sets the Quit line apart from the settings above it
+ 					OSK_Fill( sx, sy, 120, qy - 10, 400, 1, 255, 176, 0, 140 );
++					OSK_Fill( sx, sy, 120, qy - 9, 400, 1, 0, 0, 0, 160 );
+ 
+ 					{
+ 						// the same dark shadow as the other rows keeps the Quit line readable over the beach
