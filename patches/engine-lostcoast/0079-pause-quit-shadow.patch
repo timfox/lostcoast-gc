@@ -1,0 +1,16 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -720,6 +720,13 @@
+ 				{
+ 					const int qy = warn ? 450 : 436;
+ 
++					{
++						// the same dark shadow as the other rows keeps the Quit line readable over the beach
++						rgba_t shade = { 0, 0, 0, 200 };
++
++						OSK_TextFp( sx, sy, 266 - OSK_TextWidthFp( quitkeys, OSK_FP ) + 1, qy + 1, quitkeys, shade, OSK_FP );
++						OSK_TextFp( sx, sy, 266 + 18 + 1, qy + 1, "Quit", shade, OSK_FP );
++					}
+ 					OSK_TextFp( sx, sy, 266 - OSK_TextWidthFp( quitkeys, OSK_FP ), qy, quitkeys, gold, OSK_FP );
+ 					OSK_TextFp( sx, sy, 266 + 18, qy, "Quit", gold, OSK_FP );
+ 				}
