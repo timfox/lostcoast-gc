@@ -1,0 +1,21 @@
+--- a/engine/client/input/in_osk.c	2026-12-20 03:11:46.227480660 -0800
++++ b/engine/client/input/in_osk.c	2026-12-20 03:11:46.250615179 -0800
+@@ -723,6 +723,9 @@
+ 			// a dark line just under it lifts the rule off the sand
+ 			OSK_Fill( sx, sy, 120, 305, 400, 1, 0, 0, 0, 160 );
+ 			OSK_Fill( sx, sy, 120, 304, 400, 1, 255, 176, 0, 140 );
++			// small bright caps on the rule's ends
++			OSK_Fill( sx, sy, 120, 303, 3, 3, 255, 215, 90, 255 );
++			OSK_Fill( sx, sy, 517, 303, 3, 3, 255, 215, 90, 255 );
+ 			{
+ 				// two columns: button names end at one edge, what they do starts at the next
+ 				const int edge = 266, gap = 18;
+@@ -773,6 +776,8 @@
+ 					// a thin amber rule sets the Quit line apart from the settings above it
+ 					OSK_Fill( sx, sy, 120, qy - 10, 400, 1, 255, 176, 0, 140 );
+ 					OSK_Fill( sx, sy, 120, qy - 9, 400, 1, 0, 0, 0, 160 );
++					OSK_Fill( sx, sy, 120, qy - 11, 3, 3, 255, 215, 90, 255 );
++					OSK_Fill( sx, sy, 517, qy - 11, 3, 3, 255, 215, 90, 255 );
+ 
+ 					{
+ 						// the same dark shadow as the other rows keeps the Quit line readable over the beach
