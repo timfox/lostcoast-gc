@@ -1,0 +1,12 @@
+--- a/engine/client/input/in_osk.c	2026-12-19 16:58:15.362153762 -0800
++++ b/engine/client/input/in_osk.c	2026-12-19 16:58:15.379522164 -0800
+@@ -730,6 +730,9 @@
+ 
+ 		// a dark red wash, like the edges that flashed while you were being hurt
+ 		OSK_Fill( sx, sy, 0, 0, 640, 480, 70, 0, 0, (int)( 130.0 * faded ));
++		// dark bars close in from the top and bottom edges, like a letterbox
++		OSK_Fill( sx, sy, 0, 0, 640, (int)( 56.0 * faded ), 0, 0, 0, 170 );
++		OSK_Fill( sx, sy, 0, 480 - (int)( 56.0 * faded ), 640, (int)( 56.0 * faded ), 0, 0, 0, 170 );
+ 		// the title comes in with it
+ 		memcpy( title_c, red, sizeof( title_c ));
+ 		memcpy( hint_c, white, sizeof( hint_c ));
