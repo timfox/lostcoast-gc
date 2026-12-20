@@ -1,0 +1,16 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -745,6 +745,13 @@
+ 			hint_c[3] = (byte)( 255.0 * ( 0.55 + 0.45 * tri ));
+ 		}
+ 		// the title settles down into place as it fades in
++		// a dark shadow under the title keeps it readable over the bright beach
++		{
++			rgba_t shade = { 0, 0, 0, 0 };
++
++			shade[3] = (byte)( 200.0 * faded );
++			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2 + 3, 176 + 3 - (int)( 12.0 * ( 1.0 - faded )), title, shade, 6 );
++		}
+ 		OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176 - (int)( 12.0 * ( 1.0 - faded )), title, title_c, 6 );
+ 		// a thin red rule draws outward from the middle under (and above) the title as it fades in
+ 		{
