@@ -1,0 +1,11 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -835,6 +835,8 @@
+ 			OSK_Fill( sx, sy, 140, 58, 2, 104, 255, 176, 0, 200 );
+ 			OSK_Fill( sx, sy, 498, 58, 2, 104, 255, 176, 0, 200 );
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, OSK_FP )) / 2, 74, title, gold, OSK_FP );
++			/* thin amber outline so the bar reads as a gauge */
++			OSK_Fill( sx, sy, 169, 103, 302, 14, 255, 176, 0, 160 );
+ 			OSK_Fill( sx, sy, 170, 104, 300, 12, 70, 55, 10, 220 );
+ 			OSK_Fill( sx, sy, 170, 104, (int)( 300.0f * hold ), 12, 255, 176, 0, 255 );
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 130, hint, white, OSK_FP );
