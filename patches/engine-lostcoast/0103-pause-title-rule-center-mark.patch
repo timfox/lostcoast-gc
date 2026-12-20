@@ -1,0 +1,11 @@
+--- a/engine/client/input/in_osk.c	2026-12-20 04:22:50.999442173 -0800
++++ b/engine/client/input/in_osk.c
+@@ -722,6 +722,8 @@
+ 			// bright caps on the title rule's ends, matching the divider rules below
+ 			OSK_Fill( sx, sy, 240, 243, 3, 3, 255, 215, 90, 255 );
+ 			OSK_Fill( sx, sy, 397, 243, 3, 3, 255, 215, 90, 255 );
++			// a small bright mark at the middle of the title rule
++			OSK_Fill( sx, sy, 318, 242, 5, 5, 255, 215, 90, 255 );
+ 			// a thin amber rule separates the title and hint from the settings rows
+ 			// a dark line just under it lifts the rule off the sand
+ 			OSK_Fill( sx, sy, 120, 305, 400, 1, 0, 0, 0, 160 );
