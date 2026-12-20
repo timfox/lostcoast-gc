@@ -1,0 +1,12 @@
+--- a/engine/client/input/in_osk.c	2026-12-19 17:33:12.828517465 -0800
++++ b/engine/client/input/in_osk.c	2026-12-19 17:35:23.499359683 -0800
+@@ -733,6 +733,9 @@
+ 		// dark bars close in from the top and bottom edges, like a letterbox
+ 		OSK_Fill( sx, sy, 0, 0, 640, (int)( 56.0 * faded ), 0, 0, 0, 170 );
+ 		OSK_Fill( sx, sy, 0, 480 - (int)( 56.0 * faded ), 640, (int)( 56.0 * faded ), 0, 0, 0, 170 );
++		// a thin dark red edge on each bar's inner side finishes the letterbox
++		OSK_Fill( sx, sy, 0, (int)( 56.0 * faded ), 640, 2, 120, 0, 0, (int)( 220.0 * faded ));
++		OSK_Fill( sx, sy, 0, 480 - (int)( 56.0 * faded ) - 2, 640, 2, 120, 0, 0, (int)( 220.0 * faded ));
+ 		// the title comes in with it
+ 		memcpy( title_c, red, sizeof( title_c ));
+ 		memcpy( hint_c, white, sizeof( hint_c ));
