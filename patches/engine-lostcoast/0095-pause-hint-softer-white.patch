@@ -1,0 +1,16 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -691,7 +691,12 @@
+ 				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2 + 1, 276 + 1, hint, shade, OSK_FP );
+ 			}
+ 			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( title, 6 )) / 2, 176, title, gold, 6 );
+-			OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, white, OSK_FP );
++			{
++				// the resume hint sits a step softer than the settings below it
++				rgba_t soft = { 215, 215, 215, 255 };
++
++				OSK_TextFp( sx, sy, ( 640 - OSK_TextWidthFp( hint, OSK_FP )) / 2, 276, hint, soft, OSK_FP );
++			}
+ 			// a short amber rule under the title sets PAUSED apart from its hint
+ 			OSK_Fill( sx, sy, 240, 244, 160, 1, 255, 176, 0, 140 );
+ 			OSK_Fill( sx, sy, 240, 245, 160, 1, 0, 0, 0, 160 );
