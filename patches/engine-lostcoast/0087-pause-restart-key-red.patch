@@ -1,0 +1,11 @@
+--- a/engine/client/input/in_osk.c	2026-12-19 22:31:44.988310952 -0800
++++ b/engine/client/input/in_osk.c	2026-12-19 22:31:45.008672745 -0800
+@@ -717,7 +717,7 @@
+ 						OSK_TextFp( sx, sy, edge - OSK_TextWidthFp( keys[i], OSK_FP ) + 1, y + 1, keys[i], shade, OSK_FP );
+ 						OSK_TextFp( sx, sy, edge + gap + 1, y + 1, acts[i], shade, OSK_FP );
+ 					}
+-					OSK_TextFp( sx, sy, edge - OSK_TextWidthFp( keys[i], OSK_FP ), y, keys[i], gold, OSK_FP );
++					OSK_TextFp( sx, sy, edge - OSK_TextWidthFp( keys[i], OSK_FP ), y, keys[i], i == 3 && restart_armed ? red : gold, OSK_FP );
+ 					OSK_TextFp( sx, sy, edge + gap, y, acts[i], i == 3 && restart_armed ? red : ( i == 2 && Cvar_VariableValue( "gc_rumble" ) < 0.5f ) ? dim : gold, OSK_FP );
+ 				}
+ 			}
