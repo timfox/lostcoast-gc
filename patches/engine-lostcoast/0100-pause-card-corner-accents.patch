@@ -1,0 +1,18 @@
+--- a/engine/client/input/in_osk.c	2026-12-20 02:51:51.593184474 -0800
++++ b/engine/client/input/in_osk.c	2026-12-20 02:51:51.617328327 -0800
+@@ -690,6 +690,15 @@
+ 		OSK_Fill( sx, sy, 53, 466, 534, 1, 255, 176, 0, 70 );
+ 		OSK_Fill( sx, sy, 53, 155, 1, 312, 255, 176, 0, 70 );
+ 		OSK_Fill( sx, sy, 586, 155, 1, 312, 255, 176, 0, 70 );
++		// the frame's four corners are a brighter gold, so the card reads as a bracketed panel
++		OSK_Fill( sx, sy, 48, 150, 14, 2, 255, 215, 90, 255 );
++		OSK_Fill( sx, sy, 48, 150, 2, 14, 255, 215, 90, 255 );
++		OSK_Fill( sx, sy, 578, 150, 14, 2, 255, 215, 90, 255 );
++		OSK_Fill( sx, sy, 590, 150, 2, 14, 255, 215, 90, 255 );
++		OSK_Fill( sx, sy, 48, 470, 14, 2, 255, 215, 90, 255 );
++		OSK_Fill( sx, sy, 48, 458, 2, 14, 255, 215, 90, 255 );
++		OSK_Fill( sx, sy, 578, 470, 14, 2, 255, 215, 90, 255 );
++		OSK_Fill( sx, sy, 590, 458, 2, 14, 255, 215, 90, 255 );
+ 		// the "controller disconnected" box takes the card's place until a pad is back
+ 		if( !GC_PadMissingNotice( ))
+ 		{
