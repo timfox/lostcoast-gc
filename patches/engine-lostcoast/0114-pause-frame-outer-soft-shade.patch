@@ -1,0 +1,14 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -685,6 +685,11 @@
+ 		OSK_Fill( sx, sy, 47, 472, 546, 1, 0, 0, 0, 160 );
+ 		OSK_Fill( sx, sy, 47, 150, 1, 322, 0, 0, 0, 160 );
+ 		OSK_Fill( sx, sy, 592, 150, 1, 322, 0, 0, 0, 160 );
++		// a fainter second dark line outside it softens the frame's outer edge
++		OSK_Fill( sx, sy, 46, 148, 548, 1, 0, 0, 0, 70 );
++		OSK_Fill( sx, sy, 46, 473, 548, 1, 0, 0, 0, 70 );
++		OSK_Fill( sx, sy, 46, 149, 1, 324, 0, 0, 0, 70 );
++		OSK_Fill( sx, sy, 593, 149, 1, 324, 0, 0, 0, 70 );
+ 		// a faint amber line inside the frame gives the card a double border
+ 		OSK_Fill( sx, sy, 53, 155, 534, 1, 255, 176, 0, 70 );
+ 		OSK_Fill( sx, sy, 53, 466, 534, 1, 255, 176, 0, 70 );
