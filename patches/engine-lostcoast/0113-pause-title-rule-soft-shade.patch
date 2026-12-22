@@ -1,0 +1,11 @@
+--- a/engine/client/input/in_osk.c	2026-12-22 13:50:04.510752900 -0800
++++ b/engine/client/input/in_osk.c	2026-12-22 13:50:04.542592654 -0800
+@@ -740,6 +740,8 @@
+ 			// a short amber rule under the title sets PAUSED apart from its hint
+ 			OSK_Fill( sx, sy, 240, 244, 160, 1, 255, 176, 0, 140 );
+ 			OSK_Fill( sx, sy, 240, 245, 160, 1, 0, 0, 0, 160 );
++			// a fainter second dark line under it softens the rule's edge, like the other two rules
++			OSK_Fill( sx, sy, 240, 246, 160, 1, 0, 0, 0, 70 );
+ 			// bright caps on the title rule's ends, matching the divider rules below
+ 			OSK_Fill( sx, sy, 240, 243, 3, 3, 255, 215, 90, 255 );
+ 			OSK_Fill( sx, sy, 397, 243, 3, 3, 255, 215, 90, 255 );
