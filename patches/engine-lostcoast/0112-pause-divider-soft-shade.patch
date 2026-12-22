@@ -1,0 +1,11 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -749,6 +749,8 @@
+ 			// a dark line just under it lifts the rule off the sand
+ 			OSK_Fill( sx, sy, 120, 305, 400, 1, 0, 0, 0, 160 );
+ 			OSK_Fill( sx, sy, 120, 304, 400, 1, 255, 176, 0, 140 );
++			// a fainter second dark line under it softens the rule's edge, like the Quit rule
++			OSK_Fill( sx, sy, 120, 306, 400, 1, 0, 0, 0, 70 );
+ 			// small bright caps on the rule's ends
+ 			OSK_Fill( sx, sy, 120, 303, 3, 3, 255, 215, 90, 255 );
+ 			OSK_Fill( sx, sy, 517, 303, 3, 3, 255, 215, 90, 255 );
