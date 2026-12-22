@@ -1,0 +1,10 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -801,6 +801,8 @@
+ 					OSK_Fill( sx, sy, 120, qy - 10, 400, 1, 255, 176, 0, 140 );
+ 					OSK_Fill( sx, sy, 120, qy - 9, 400, 1, 0, 0, 0, 160 );
++					// a fainter second dark line under it softens the rule's edge
++					OSK_Fill( sx, sy, 120, qy - 8, 400, 1, 0, 0, 0, 70 );
+ 					OSK_Fill( sx, sy, 120, qy - 11, 3, 3, 255, 215, 90, 255 );
+ 					OSK_Fill( sx, sy, 517, qy - 11, 3, 3, 255, 215, 90, 255 );
+ 					// and a small bright mark at its middle, matching the other two rules
