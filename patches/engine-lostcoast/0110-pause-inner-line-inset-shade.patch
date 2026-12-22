@@ -1,0 +1,14 @@
+--- a/engine/client/input/in_osk.c
++++ b/engine/client/input/in_osk.c
+@@ -715,6 +715,11 @@
+ 		OSK_Fill( sx, sy, 319, 465, 2, 2, 255, 215, 90, 255 );
+ 		OSK_Fill( sx, sy, 53, 310, 2, 2, 255, 215, 90, 255 );
+ 		OSK_Fill( sx, sy, 585, 310, 2, 2, 255, 215, 90, 255 );
++		// a faint dark line just inside the inner line gives the card a slight inset
++		OSK_Fill( sx, sy, 54, 156, 532, 1, 0, 0, 0, 90 );
++		OSK_Fill( sx, sy, 54, 464, 532, 1, 0, 0, 0, 90 );
++		OSK_Fill( sx, sy, 54, 156, 1, 309, 0, 0, 0, 90 );
++		OSK_Fill( sx, sy, 585, 156, 1, 309, 0, 0, 0, 90 );
+ 		// the "controller disconnected" box takes the card's place until a pad is back
+ 		if( !GC_PadMissingNotice( ))
+ 		{
