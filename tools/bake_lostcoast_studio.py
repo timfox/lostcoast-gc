@@ -2053,6 +2053,14 @@ def npc_spawns(src_bsp: Path, have: set[str], vpks=None, game_dirs=()) -> list[d
 				e.get("StartSize", "20"), e.get("EndSize", "30"), e.get("JetLength", "180"), *rgb,
 				e.get("renderamt", "255"), e.get("twist", "0"))),
 				"lc_global": e.get("InitialState", "0")}
+		elif cls == "env_fire":
+			# the renderer draws the flames (media/fi_<map>.gcf); this tells
+			# it when the map's StartFire lights one: attack (s to full
+			# size) and health (s it burns; spawnflag 1 = for ever)
+			sf = int(e.get("spawnflags", "0") or 0)
+			keys = {"lc_kind": "fire", "lc_amp": e.get("fireattack", "4"),
+				"lc_dur": "0" if sf & 1 else e.get("health", "30"),
+				"lc_global": "1" if sf & 4 else "0"}  # (1: on at load)
 		elif cls == "point_clientcommand":
 			keys = {"lc_kind": "command"}
 		elif cls == "env_explosion":

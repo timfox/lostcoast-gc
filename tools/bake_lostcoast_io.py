@@ -37,10 +37,13 @@ CLASSES = {
 # Chains the GameCube game code already runs as one entity of its own:
 # the fisherman's scenes (monster_lc_fisherman) and the town shelling
 # (lc_cannon). Outputs to these names are dropped.
-OWNED = re.compile(r"^(lcs_fisherman|fisherman|cannon_fire|cannister_|smoke_canister|fire_town|npcmaker_fisherman|"
+OWNED = re.compile(r"^(lcs_fisherman|fisherman|cannon_fire|cannister_\d+$|npcmaker_fisherman|"
 	r"trigger_fisherman|speaker_nag|seagull|counter_combinedeath|combine_death_case|e3_start|fade_intro|blackout|"
 	r"hook3_prop|maker_harpoon|keys$|tonemap_controller)")
-# ...but the end of the map is the director's: the fisherman's Kill at the
+# The canister templates are the director's: lc_cannon fires a template's
+# OnEntitySpawned with its shot, which turns on that canister's smoke stack
+# and (5 s later) its fire in the town.
+# ...and the end of the map is the director's: the fisherman's Kill at the
 # monastery, his second maker by the gate, and the outro scenes (lc_scene),
 # whose OnCompletion fades out and ends the game.
 ENDING = {"fisherman", "npcmaker_fisherman_post", "lcs_fisherman_outro1", "lcs_fisherman_outro2"}
