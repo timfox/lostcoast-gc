@@ -1,0 +1,17 @@
+--- a/engine/client/input/in_osk.c	2026-12-22 21:19:30.937503504 -0800
++++ b/engine/client/input/in_osk.c	2026-12-22 21:19:30.938636156 -0800
+@@ -965,10 +965,11 @@
+ 
+ 		if( !cl.paused && cls.key_dest == key_game && cls.state == ca_active
+ 			&& !cl.background && !Q_stricmp( GI->gamefolder, "lostcoast" )
+-			&& ( host.realtime >= next_try || host.realtime < next_try - 1.0 ))
++			&& ( host.realtime >= next_try || host.realtime < next_try - 3.0 ))
+ 		{
+-			// the pause command is a toggle: give it time to land before asking again
+-			next_try = host.realtime + 1.0;
++			// the pause command is a toggle: a slow frame (pack streaming) can hold it back
++			// for over a second, and a second toggle would then undo the first
++			next_try = host.realtime + 3.0;
+ 			Cbuf_AddText( "pause\n" );
+ 			Con_Reportf( "Xash3D GameCube: controller unplugged, pausing\n" );
+ 		}
