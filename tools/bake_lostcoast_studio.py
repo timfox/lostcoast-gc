@@ -2043,6 +2043,16 @@ def npc_spawns(src_bsp: Path, have: set[str], vpks=None, game_dirs=()) -> list[d
 				"lc_radius": e.get("_distance", "0") if float(e.get("_distance", "0") or 0) > 0 else "256",
 				"lc_style": SOURCE_LIGHTSTYLES.get(int(e.get("defaultstyle", "0") or 0), "m"),
 				"lc_global": "0" if int(e.get("spawnflags", "0") or 0) & 1 else "1"}  # (1: starts dark)
+		elif cls == "env_smokestack":
+			# drawn by the client (cl_dll lc_smoke.cpp) from these numbers:
+			# rate speed spreadspeed basespread startsize endsize jetlength
+			# r g b alpha twist
+			rgb = (e.get("rendercolor", "255 255 255").split() + ["255"] * 3)[:3]
+			keys = {"lc_kind": "smoke", "lc_style": " ".join(str(v) for v in (
+				e.get("Rate", "20"), e.get("Speed", "30"), e.get("SpreadSpeed", "15"), e.get("BaseSpread", "20"),
+				e.get("StartSize", "20"), e.get("EndSize", "30"), e.get("JetLength", "180"), *rgb,
+				e.get("renderamt", "255"), e.get("twist", "0"))),
+				"lc_global": e.get("InitialState", "0")}
 		elif cls == "point_clientcommand":
 			keys = {"lc_kind": "command"}
 		elif cls == "env_explosion":
