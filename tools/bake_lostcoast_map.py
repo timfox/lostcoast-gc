@@ -720,6 +720,12 @@ def write_stub_bsp29(path: Path, tex_names: list[str], eye: dict, sky: str, sour
 		f'"origin" "{ox:.2f} {oy:.2f} {oz:.2f}"\n'
 		f'"angles" "{ax:.2f} {ay:.2f} {az:.2f}"\n'
 		"}\n"
+		# One suit battery a short walk ahead of the spawn so the armor
+		# readout can be checked on the beach (model: HL1 w_battery).
+		"{\n"
+		'"classname" "item_battery"\n'
+		f'"origin" "{ox + 80.0 * math.cos(math.radians(ay)):.2f} {oy + 80.0 * math.sin(math.radians(ay)):.2f} {oz - 24.0:.2f}"\n'
+		"}\n"
 	).encode("latin-1")
 
 	s = 64.0

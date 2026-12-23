@@ -344,12 +344,18 @@ inject_357() {
 import sys, zipfile
 from pathlib import Path
 extras, mdl = Path(sys.argv[1]), Path(sys.argv[2])
+bat = mdl.with_name("w_battery.mdl")  # item_battery pickup model, same valve dir
 with zipfile.ZipFile(extras, "a", compression=zipfile.ZIP_STORED) as z:
 	names = set(z.namelist())
 	for arc in ("models/v_357.mdl", "gc_studio/v_357.mdl"):
 		if arc not in names:
 			z.write(mdl, arc)
 			print(f"  + {extras.name} {arc}")
+	if bat.is_file():
+		for arc in ("models/w_battery.mdl", "gc_studio/w_battery.mdl"):
+			if arc not in names:
+				z.write(bat, arc)
+				print(f"  + {extras.name} {arc}")
 PY
 }
 inject_357 "$NEST/lostcoast/extras.pk3"
@@ -389,6 +395,14 @@ if [[ -d "$LCGC_CACHE/bake/studio/models/lc" ]]; then
 		[[ -d "$LCGC_CACHE/bake/studio/$d" ]] && cp -a "$LCGC_CACHE/bake/studio/$d" "$NEST/lostcoast/"
 	done
 	echo "  + studio NPC models: $(ls "$NEST/lostcoast/models/lc" | tr '\n' ' ')"
+fi
+# Suit battery pickup model (item_battery in the stub BSP), loose like the NPCs.
+BAT_MDL="$(dirname "${VM_MDL:-/nonexistent}")/w_battery.mdl"
+if [[ -n "$VM_MDL" && -f "$BAT_MDL" ]]; then
+	mkdir -p "$NEST/lostcoast/models" "$NEST/lostcoast/gc_studio"
+	cp -f "$BAT_MDL" "$NEST/lostcoast/models/w_battery.mdl"
+	cp -f "$BAT_MDL" "$NEST/lostcoast/gc_studio/w_battery.mdl"
+	echo "  + w_battery.mdl (item_battery)"
 fi
 # Ensure title bake lands in the nest even if stage was reused without it.
 TITLE_MENU="${LCGC_CACHE}/title/gc_menu"
