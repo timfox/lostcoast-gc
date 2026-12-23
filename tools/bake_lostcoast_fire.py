@@ -12,10 +12,10 @@ Every number comes from the game data:
     (particle/fire_burning_character/fire_env_fire.vmt), cut by the VTF's
     sheet resource.
 
-Only fires that are on at load (spawnflag 4, start on) are baked. The six
-town fires of d2_lostcoast start off: the headcrab canister templates turn
-them on five seconds after a canister lands, so the level-start state the
-port shows has none.
+Every env_fire is baked, with its state: on at load (spawnflag 4) or
+waiting for the map's StartFire (the six town fires of d2_lostcoast, which
+the headcrab canister templates light five seconds after each canister
+lands; the game code tells the renderer, GC_FireStart).
 
 Memory compromise (not a look choice): every second frame of each sequence
 is kept, in 32x32 cells of one 256x256 CMPR atlas (32 KB). The texture is
@@ -24,7 +24,7 @@ premultiplied by its alpha and drawn additively ($addself).
 Not baked yet: the smoke layer (env_fire_large_smoke, vistasmokev1), the
 embers child, horizontal velocity noise and per-particle rotation.
 
-  header 16 bytes : "GCfi", u16 version (1), u16 fires, u16 layers,
+  header 16 bytes : "GCfi", u16 version (2), u16 fires, u16 layers,
                     u16 sequences, u16 atlas side, u16 cell
   layer  40 bytes : f32 rate, f32 gravity_z, f32 tile_fps,
                     u8 radius_min, radius_max, alpha_min, alpha_max,
@@ -33,7 +33,8 @@ embers child, horizontal velocity noise and per-particle rotation.
                     f32 speed_z_min, f32 speed_z_max,
                     f32 colour_fade_start, f32 colour_fade_end (fractions of life; 0,0 = none)
   seq     4 bytes : u8 first tile, u8 tiles, u16 life (1/100 s)
-  fire   12 bytes : f32 origin[3]
+  fire   16 bytes : f32 origin[3], u8 on at load, u8 attack (1/10 s: time to full size),
+                    u16 duration (s it burns; 0 = for ever)
   padding to 32, then the CMPR atlas.
 """
 from __future__ import annotations
@@ -121,22 +122,22 @@ def main() -> None:
 	for kv in entities(args.map.read_bytes()):
 		if kv.get("classname") != "env_fire":
 			continue
-		# The map's state at load: spawnflag 4 is "start on". The six town
-		# fires (spawnflags 176) are started by the canister templates later
-		# in the level.
-		if not int(kv.get("spawnflags", "0") or 0) & 4:
-			print(f"  env_fire {kv.get('targetname', '-')}: off at load, not baked")
-			continue
+		# Every fire is baked with its state: spawnflag 4 is "start on"; the
+		# others wait for the map's StartFire (the six town fires, started by
+		# the headcrab canister templates five seconds after each lands).
+		sf = int(kv.get("spawnflags", "0") or 0)
 		size = float(kv.get("firesize", "64") or 64)
 		if int(size // 36) < 3:
 			print(f"  env_fire {kv.get('targetname', '-')}: firesize {size} is not env_fire_large, skipped")
 			continue
-		fires.append(tuple(float(v) for v in kv["origin"].split()))
+		fires.append((*(float(v) for v in kv["origin"].split()), 1 if sf & 4 else 0,
+			min(255, int(round(float(kv.get("fireattack", "4") or 4) * 10))),
+			0 if sf & 1 else min(65535, int(float(kv.get("health", "30") or 30)))))
 	out = args.out / "media" / f"fi_{args.map.stem.lower()}.gcf"
 	if not fires:
-		# Nothing burns at load: no file, so the engine does not hold the atlas.
+		# No fire in the map: no file, so the engine does not hold the atlas.
 		out.unlink(missing_ok=True)
-		print(f"  no env_fire is on at load: {out.name} not written")
+		print(f"  no env_fire: {out.name} not written")
 		return
 	systems = source_pcf.systems(read_first(vpks, "particles/fire_01.pcf"))
 	main_sys = systems["env_fire_large"]
@@ -202,8 +203,8 @@ def main() -> None:
 	nseq = max(seq_recs) + 1
 	seq_blob = b"".join(struct.pack(">BBH", seq_recs[s][0], seq_recs[s][1], int(round(seq_recs[s][2] * 100)))
 		if s in seq_recs else b"\0\0\0\0" for s in range(nseq))
-	body = struct.pack(">4s6H", b"GCfi", 1, len(fires), len(layer_recs), nseq, ATLAS, CELL)
-	body += b"".join(r[1] for r in layer_recs) + seq_blob + b"".join(struct.pack(">3f", *f) for f in fires)
+	body = struct.pack(">4s6H", b"GCfi", 2, len(fires), len(layer_recs), nseq, ATLAS, CELL)
+	body += b"".join(r[1] for r in layer_recs) + seq_blob + b"".join(struct.pack(">3fBBH", *f) for f in fires)
 	body += b"\0" * (-len(body) % 32)
 	rgb = np.clip(atlas + 0.5, 0, 255).astype(np.uint8)
 	if __import__('os').environ.get('LCGC_FIRE_PREVIEW'):

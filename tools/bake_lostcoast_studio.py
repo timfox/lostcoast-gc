@@ -111,6 +111,21 @@ MODELS = {
 			("idle", "ragdoll", "idle"),
 		],
 	),
+	# The poison headcrabs (npc_headcrab_black) the rear canisters let out
+	# after the gun is jammed (env_headcrabcanister HeadcrabType 2): out of
+	# the canister, run, the telegraphed leap, and dying.
+	"headcrabblack": (
+		"models/headcrabblack",
+		["models/headcrabblack"],
+		[
+			("idle", "Idle01", "idle"),
+			("run", "Run1", "run"),
+			("deploy", "cannisterDeploy_Center", None),
+			("leap", "Tele_Attack_a", None),
+			("flinch", "flinch1", None),
+			("die", "Die", None),
+		],
+	),
 	"seagull": (
 		"models/seagull",
 		["models/seagull"],
@@ -153,7 +168,7 @@ EQUIP_LOD = {"models/combine_dropship_container": 3}
 LOOK_MODELS = {"fisherman"}
 LOOK_RANGES: dict[str, str] = {}  # name -> "pose_lo pose_hi deg_lo deg_hi" per controller
 
-DEFAULT_LOD = {"combine_dropship": 3, "gunship": 2, "fisherman": 5, "combine_soldier": 3, "combine_super_soldier": 4, "seagull": 1}
+DEFAULT_LOD = {"headcrabblack": 2, "combine_dropship": 3, "gunship": 2, "fisherman": 5, "combine_soldier": 3, "combine_super_soldier": 4, "seagull": 1}
 
 MAX_FPS = 15.0  # GC: sample animation at 15 Hz, r_studio interpolates frames
 
@@ -164,7 +179,13 @@ MAX_FPS = 15.0  # GC: sample animation at 15 Hz, r_studio interpolates frames
 # skeleton, sequences and skins; its mesh moves to <name>.gca. Flipper's
 # cost per triangle is small next to the CPU's per-bone work, so one fine
 # LOD serves every distance until the studio arena has room for a second.
-ACTOR_LODS = {"fisherman": (3,), "combine_soldier": (3,), "gunship": (2,), "combine_dropship": (3,)}
+ACTOR_LODS = {"headcrabblack": (2,), "fisherman": (3,), "combine_soldier": (3,), "gunship": (2,), "combine_dropship": (3,)}
+
+
+# One wave of each of npc_sounds_blackheadcrab.txt's sounds the port plays
+# (Telegraph, Attack, Bite, Alert, Pain)
+HEADCRAB_WAVES = ["npc/headcrab_poison/ph_scream1.wav", "npc/headcrab_poison/ph_jump1.wav",
+	"npc/headcrab_poison/ph_poisonbite1.wav", "npc/headcrab_poison/ph_rattle1.wav", "npc/headcrab_poison/ph_pain1.wav"]
 
 
 def _cstr(d: bytes, o: int) -> str:
@@ -2014,6 +2035,32 @@ def npc_spawns(src_bsp: Path, have: set[str], vpks=None, game_dirs=()) -> list[d
 			keys = {"lc_kind": "fade", "lc_wav": e.get("rendercolor", "0 0 0"), "lc_amp": e.get("renderamt", "255"),
 				"lc_dur": e.get("duration", "2"), "lc_freq": e.get("holdtime", "0"),
 				"lc_radius": e.get("spawnflags", "0"), "lc_global": "1"}
+		elif cls == "light" and int(e.get("style", "0") or 0) >= 32:
+			# a switchable light (light_warning, the gun room's red alarm):
+			# the port has no switchable lightmaps, so it is a dynamic light
+			# of the map's colour, reach and style pattern
+			keys = {"lc_kind": "light", "lc_wav": e.get("_light", "255 255 255 200"),
+				"lc_radius": e.get("_distance", "0") if float(e.get("_distance", "0") or 0) > 0 else "256",
+				"lc_style": SOURCE_LIGHTSTYLES.get(int(e.get("defaultstyle", "0") or 0), "m"),
+				"lc_global": "0" if int(e.get("spawnflags", "0") or 0) & 1 else "1"}  # (1: starts dark)
+		elif cls == "env_smokestack":
+			# drawn by the client (cl_dll lc_smoke.cpp) from these numbers:
+			# rate speed spreadspeed basespread startsize endsize jetlength
+			# r g b alpha twist
+			rgb = (e.get("rendercolor", "255 255 255").split() + ["255"] * 3)[:3]
+			keys = {"lc_kind": "smoke", "lc_style": " ".join(str(v) for v in (
+				e.get("Rate", "20"), e.get("Speed", "30"), e.get("SpreadSpeed", "15"), e.get("BaseSpread", "20"),
+				e.get("StartSize", "20"), e.get("EndSize", "30"), e.get("JetLength", "180"), *rgb,
+				e.get("renderamt", "255"), e.get("twist", "0"))),
+				"lc_global": e.get("InitialState", "0")}
+		elif cls == "env_fire":
+			# the renderer draws the flames (media/fi_<map>.gcf); this tells
+			# it when the map's StartFire lights one: attack (s to full
+			# size) and health (s it burns; spawnflag 1 = for ever)
+			sf = int(e.get("spawnflags", "0") or 0)
+			keys = {"lc_kind": "fire", "lc_amp": e.get("fireattack", "4"),
+				"lc_dur": "0" if sf & 1 else e.get("health", "30"),
+				"lc_global": "1" if sf & 4 else "0"}  # (1: on at load)
 		elif cls == "point_clientcommand":
 			keys = {"lc_kind": "command"}
 		elif cls == "env_explosion":
@@ -2059,6 +2106,31 @@ def npc_spawns(src_bsp: Path, have: set[str], vpks=None, game_dirs=()) -> list[d
 			if name in started and f not in mine and name in IO_ENDING:
 				out.append({"raw": {"classname": "lc_scene", "origin": e.get("origin", "0 0 0"),
 					"targetname": name, "lc_file": f}})
+	# The church doors (prop_door_rotating, spawned ajar): lc_door turns
+	# the prop (the renderer's, GC_PropPose) shut on the map's Close and
+	# blocks the doorway; the master's box spans the two hinges.
+	for e in ents:
+		if e.get("classname") != "prop_door_rotating" or not e.get("targetname"):
+			continue
+		ajar = e.get("ajarangles", e.get("angles", "0 0 0")) if e.get("spawnpos") == "3" else e.get("angles", "0 0 0")
+		raw = {"classname": "lc_door", "origin": e.get("origin", "0 0 0"), "targetname": e["targetname"].lower(),
+			"lc_open": ajar, "lc_shut": e.get("angles", "0 0 0"), "lc_speed": e.get("speed", "100")}
+		slave = next((x for x in ents if (x.get("targetname") or "").lower() == (e.get("slavename") or "-").lower()), None)
+		if slave:
+			a_, b_ = _parse3(e["origin"]), _parse3(slave.get("origin", "0 0 0"))
+			raw["lc_box"] = " ".join(f"{v:g}" for v in (min(a_[0], b_[0]) - 8, min(a_[1], b_[1]) - 8, a_[2],
+				max(a_[0], b_[0]) + 8, max(a_[1], b_[1]) + 8, a_[2] + 112))
+		out.append({"raw": raw})
+	# The rear canisters (env_headcrabcanister, HeadcrabType 2, already
+	# landed): lc_canister lets its poison headcrabs out when the map's I/O
+	# opens it (OpenCanister, SpawnHeadcrabs).
+	if "headcrabblack" in have:
+		for e in ents:
+			if e.get("classname") != "env_headcrabcanister" or e.get("HeadcrabType") != "2" or not e.get("targetname"):
+				continue
+			out.append({"model": "headcrabblack", "origin": e.get("origin", "0 0 0"), "angles": e.get("angles", "0 0 0"),
+				"seq": "idle", "classname": "lc_canister",
+				"keys": {"targetname": e["targetname"].lower(), "lc_count": e.get("HeadcrabCount", "1")}})
 	# The map's entity I/O (bake_lostcoast_io.py), run by one director entity
 	out.append({"raw": {"classname": "lc_io", "origin": "0 0 0",
 		"lc_io": f"scripts/lc/{src_bsp.stem.lower()}.lcio"}})
@@ -2186,12 +2258,22 @@ def patch_stub_bsp(stub: Path, spawns: list[dict]) -> None:
 	print(f"  stub bsp: {len(spawns) - nraw} characters + {nraw} path_corners -> {stub}")
 
 
+# Source's light styles (the light entity's defaultstyle): a..z for 0..2
+SOURCE_LIGHTSTYLES = {
+	0: "m", 1: "mmnmmommommnonmmonqnmmo", 2: "abcdefghijklmnopqrstuvwxyzyxwvutsrqponmlkjihgfedcba",
+	3: "mmmmmaaaaammmmmaaaaaabcdefgabcdefg", 4: "mamamamamama", 5: "jklmnopqrstuvwxyzyxwvutsrqponmlkj",
+	6: "nmonqnmomnmomomno", 7: "mmmaaaabcdefgmmmmaaaammmaamm", 8: "mmmaaammmaaammmabcdefaaaammmmabcdefmmmaaaa",
+	9: "aaaaaaaazzzzzzzz", 10: "mmamammmmammamamaaamammma", 11: "abcdefghijklmnopqrrqponmlkjihgfedcba",
+	12: "mmnnmmnnnmmnn",
+}
+
+
 def main() -> int:
 	ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
 	ap.add_argument("--lostcoast", required=True)
 	ap.add_argument("--hl2", required=True)
 	ap.add_argument("--out", required=True, help="pack root (models/lc/*.mdl)")
-	ap.add_argument("--models", default="fisherman,combine_soldier,combine_super_soldier,seagull,gunship,combine_dropship")
+	ap.add_argument("--models", default="fisherman,combine_soldier,combine_super_soldier,seagull,gunship,combine_dropship,headcrabblack")
 	ap.add_argument("--lod", type=int, default=-1, help="override DEFAULT_LOD")
 	ap.add_argument("--tex-max", type=int, default=128, help="GX decodes world-model skins to <=128 anyway")
 	ap.add_argument("--flip", action="store_true", help="reverse triangle winding")
@@ -2224,6 +2306,19 @@ def main() -> int:
 			for sp in spawns:
 				if sp.get("model") == name and "keys" in sp:
 					sp["keys"]["lc_look"] = LOOK_RANGES[name]
+	if "headcrabblack" in have:
+		# its sounds play on its voice channel, streamed from the disc like
+		# the fisherman's lines (the soundscape pack's game sounds are full)
+		from bake_lostcoast_actors import resample_wave, VOICE_RATE
+		for w in HEADCRAB_WAVES:
+			raw = read_first(vpks, "sound/" + w)
+			if not raw:
+				print(f"  missing sound/{w}")
+				continue
+			dst = Path(args.out) / "sound" / w
+			dst.parent.mkdir(parents=True, exist_ok=True)
+			dst.write_bytes(resample_wave(raw, VOICE_RATE))
+		print(f"  headcrabblack: {len(HEADCRAB_WAVES)} waves")
 	if args.map and args.stub_bsp:
 		patch_stub_bsp(args.stub_bsp, spawns)
 	return 0

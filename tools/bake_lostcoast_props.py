@@ -899,6 +899,49 @@ def _normalize_model(model: str) -> str:
 	return model
 
 
+def _turn_to_hull(model: str, mdl: bytes, mesh):
+	"""Turn a mesh whose vertices are not in the model's frame.
+
+	A rigged model (the church's prop_door_rotating) keeps its VVD vertices
+	in its bind frame and is turned into the model frame by its sequence's
+	root bone, which this bake does not play. The header's hull is in the
+	model frame, so the quarter turn about Z that best fits the vertices'
+	box to the hull is the one the root bone makes. Only a clear win over no
+	turn is taken: most props already fit with none.
+	"""
+	if len(mdl) < 128 or not mesh.positions:
+		return mesh
+	hull = struct.unpack_from("<6f", mdl, 104)
+	if max(abs(v) for v in hull) < 1.0:
+		return mesh
+	xs = [q[0] for q in mesh.positions]
+	ys = [q[1] for q in mesh.positions]
+
+	def err(turn: int) -> float:
+		# box of the turned vertices against the hull (x and y only)
+		if turn == 0:
+			bx, by = (min(xs), max(xs)), (min(ys), max(ys))
+		elif turn == 1:  # +90: (x, y) -> (-y, x)
+			bx, by = (-max(ys), -min(ys)), (min(xs), max(xs))
+		elif turn == 2:
+			bx, by = (-max(xs), -min(xs)), (-max(ys), -min(ys))
+		else:  # -90: (x, y) -> (y, -x)
+			bx, by = (min(ys), max(ys)), (-max(xs), -min(xs))
+		return abs(bx[0] - hull[0]) + abs(by[0] - hull[1]) + abs(bx[1] - hull[3]) + abs(by[1] - hull[4])
+
+	errs = [err(t) for t in range(4)]
+	best = min(range(4), key=lambda t: errs[t])
+	if best == 0 or errs[best] > 0.25 * errs[0] or errs[0] < 8.0:
+		return mesh
+	turn = {
+		1: lambda x, y, z: (-y, x, z),
+		2: lambda x, y, z: (-x, -y, z),
+		3: lambda x, y, z: (y, -x, z),
+	}[best]
+	print(f"  mesh {model}: vertices turned {best * 90} degrees to its hull (box error {errs[0]:.0f} -> {errs[best]:.0f})")
+	return SourceMesh(positions=[turn(*q) for q in mesh.positions], uvs=mesh.uvs, tris=mesh.tris, tri_mat=mesh.tri_mat)
+
+
 def bake_props(
 	map_bsp: Path,
 	lostcoast: Path,
@@ -1130,6 +1173,7 @@ def bake_props(
 						tmat.append(tm)
 				print(f"  mesh {model}: lod{lod} drops $nolod materials {sorted(lost)}; {len(tris) - len(mesh.tris)} tris kept from lod0")
 				mesh = SourceMesh(positions=pos, uvs=uv, tris=tris, tri_mat=tmat)
+		mesh = _turn_to_hull(model, mdl, mesh)
 		ids = materials_for(model, mdl)
 		natural = len(mesh.tris)
 		cap = _tri_cap(model, natural)

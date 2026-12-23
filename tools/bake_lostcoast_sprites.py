@@ -60,6 +60,27 @@ def main() -> int:
 		path = args.out / "sprites" / f"muzzleflash{i}.spr"
 		path.write_bytes(data)
 		print(f"  {path.name}: {img.width}x{img.height}, {len(data)} bytes")
+	# env_smokestack's puffs: particle/SmokeStack.vmt is ParticleSphere, whose
+	# DX7 path draws $basetexture particle/SmokeStackFallback translucent with
+	# the vertex colour. As an index-alpha sprite the texture's alpha is the
+	# index and palette 255 its alpha-weighted colour; the stack's rendercolor
+	# tints it when drawn.
+	raw = read_first(vpks, "materials/particle/smokestackfallback.vtf")
+	if raw:
+		img = vtf.decode_vtf(raw, max_side=SIDE)
+		w, h = img.width, img.height
+		px = bytes(img.rgba)
+		tot = sum(px[i + 3] for i in range(0, len(px), 4)) or 1
+		mean = [round(sum(px[i + c] * px[i + 3] for i in range(0, len(px), 4)) / tot) for c in range(3)]
+		pal = b"".join(bytes((v, v, v)) for v in range(255)) + bytes(mean)
+		idx = bytes(px[i + 3] for i in range(0, len(px), 4))
+		hdr = struct.pack("<4siiifiiifi", b"IDSP", 2, 2, 2, (w * w + h * h) ** 0.5 / 2, w, h, 1, 0.0, 0)
+		data = hdr + struct.pack("<h", 256) + pal + struct.pack("<i4i", 0, -w // 2, h // 2, w, h) + idx
+		path = args.out / "sprites" / "lc_smokestack.spr"
+		path.write_bytes(data)
+		print(f"  {path.name}: {w}x{h} index-alpha, colour {mean}, {len(data)} bytes")
+	else:
+		print("  lc_smokestack: no texture")
 	return 0
 
 
