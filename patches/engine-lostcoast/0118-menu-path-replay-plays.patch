@@ -1,0 +1,25 @@
+--- a/engine/platform/gamecube/in_gamecube.c	2026-12-23 10:10:32.297961328 -0800
++++ b/engine/platform/gamecube/in_gamecube.c	2026-12-23 10:10:32.303155301 -0800
+@@ -813,7 +813,7 @@
+ 	 * must never navigate the retail menu on a normal boot. */
+ 	/* -gctas on a direct-map boot (-gcmap, e.g. the capfaces smoke disc): once
+ 	 * the player is signed on, the replay drives the synthetic pad. */
+-	if( Sys_CheckParm( "-gctas" ) && !Sys_CheckParm( "-gcmenuauto" )
++	if( Sys_CheckParm( "-gctas" )
+ 		&& SV_Active() && cls.state == ca_active && cls.signon == SIGNONS )
+ 	{
+ 		static qboolean gc_map_tas_logged;
+--- a/engine/platform/gamecube/tas_gamecube.c	2026-12-23 10:10:32.300841610 -0800
++++ b/engine/platform/gamecube/tas_gamecube.c	2026-12-23 10:10:32.304332790 -0800
+@@ -358,8 +358,9 @@
+ 	seg = &gc_tas.segs[gc_tas.seg_index];
+ 	if( gc_tas.seg_frame == 0 )
+ 	{
+-		Con_Reportf( "Xash3D GameCube: probe tas frame=%d/%d buttons=%s\n",
+-			gc_tas.seg_index + 1, gc_tas.seg_count, GC_TasButtonLabel( seg->buttons ));
++		Con_Reportf( "Xash3D GameCube: probe tas frame=%d/%d buttons=%s stick=%d,%d frames=%d\n",
++			gc_tas.seg_index + 1, gc_tas.seg_count, GC_TasButtonLabel( seg->buttons ),
++			seg->stick_x, seg->stick_y, seg->frames );
+ 		/* Match the live pad bindings: R attack, A jump, B use. */
+ 		if( ( seg->buttons & PAD_TRIGGER_R ) && !gc_tas.logged_attack )
+ 		{

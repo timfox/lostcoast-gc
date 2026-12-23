@@ -66,3 +66,4 @@ Apply in order from the root of the xash3d-gc checkout (branch lc-grok-engine) w
 - 0088: a thin amber rule on the pause card separates the PAUSED title and hint from the settings rows.
 - 0089: a thin amber rule on the pause card sets the Quit line apart from the settings rows.
 - 0090: both amber rules on the pause card have a dark line under them, so they stand out from the sand.
+- 0118: a controller replay on the retail-menu disc (-gctas with -gcmenuauto) now plays once New Game has started; before, its buttons and sticks were never read. The replay log line also shows the stick values.
