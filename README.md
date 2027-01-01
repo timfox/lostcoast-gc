@@ -4,7 +4,7 @@ Isolated GameCube **smoke** for Half-Life 2: Lost Coast.
 
 Steam Lost Coast / HL2 assets are **host-baked** into the same Flipper-native
 packs used by xash3d-gc (`GCWT` / `GCcf` / CMPR). The runtime is a CapFaces
-viewer on the xash3d-gc GX stack — **not** a Source engine port.
+viewer on the xash3d-gc GX stack. It is **not** a Source engine port.
 
 This repo does **not** overwrite HL1 or DoD artifacts
 (`halflife1.dol` / `dodgc.dol` / `xash3d-gc.iso`). Deliverable:
@@ -57,5 +57,5 @@ scripts/build-lostcoastgc.sh --iso-only
    mount the packs (geometry + materials in the packs are Source-derived).
 4. Boot `lostcoastgc.dol` with `-gccapfacessmoke` for a Dolphin CapFaces still.
 
-Milestone 1 success: CapFaces drawn with CMPR binds in Dolphin — not walkable
+Milestone 1 success: CapFaces drawn with CMPR binds in Dolphin, not walkable
 HL2 gameplay, HDR, or Source physics.
