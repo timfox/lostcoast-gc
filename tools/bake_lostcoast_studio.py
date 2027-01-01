@@ -1736,6 +1736,8 @@ def npc_spawns(src_bsp: Path, have: set[str], vpks=None, game_dirs=()) -> list[d
 				if lc == "fisherman":
 					sp["classname"] = "monster_lc_fisherman"
 					sp["keys"] = _fisherman_keys(src_bsp, ents, by_name, tname, (mo[0], mo[1], z))
+					# (the map's I/O names him: its Kill takes him from the gate)
+					sp["keys"]["targetname"] = tname
 				out.append(sp)
 	for e in ents:
 		cls = e.get("classname", "")
@@ -2008,6 +2010,12 @@ def npc_spawns(src_bsp: Path, have: set[str], vpks=None, game_dirs=()) -> list[d
 			keys = {"lc_kind": "sound", "lc_wav": fx_sounds[name], "lc_amp": f"{vol:g}",
 				"lc_radius": e.get("radius", "1250"), "lc_global": "1" if int(e.get("spawnflags", "0") or 0) & 1 else "0",
 				"lc_freq": e.get("pitch", "100"), "lc_dur": "0"}
+		elif cls == "env_fade":
+			keys = {"lc_kind": "fade", "lc_wav": e.get("rendercolor", "0 0 0"), "lc_amp": e.get("renderamt", "255"),
+				"lc_dur": e.get("duration", "2"), "lc_freq": e.get("holdtime", "0"),
+				"lc_radius": e.get("spawnflags", "0"), "lc_global": "1"}
+		elif cls == "point_clientcommand":
+			keys = {"lc_kind": "command"}
 		elif cls == "env_explosion":
 			mag = e.get("iMagnitude", "100")
 			keys = {"lc_kind": "explode", "lc_amp": mag,
@@ -2016,6 +2024,41 @@ def npc_spawns(src_bsp: Path, have: set[str], vpks=None, game_dirs=()) -> list[d
 		else:
 			continue
 		out.append({"raw": {"classname": "lc_fx", "origin": e.get("origin", "0 0 0"), "targetname": name, **keys}})
+	# The end of the map: the fisherman's other npc_template_maker
+	# (npcmaker_fisherman_post) sets him down by the gate again, and the
+	# scenes of his the map's I/O starts (the outro, which fades out and
+	# ends the game) are lc_scene entities. Scenes his own keys already
+	# start (intro, keys, the cliff shouts) are left to him.
+	from bake_lostcoast_io import ENDING as IO_ENDING
+	fish = next((o for o in out if o.get("classname") == "monster_lc_fisherman"), None)
+	if fish:
+		fk = fish["keys"]
+		tname = fk.get("targetname", "")
+		mine = {v.split()[6] for k, v in fk.items() if k.startswith("lc_cue") and len(v.split()) > 6}
+		mine |= {fk.get("lc_scene"), fk.get("lc_gate_scene")}
+		for mk in ents:
+			if mk.get("classname") != "npc_template_maker" or (mk.get("TemplateName") or "").lower() != tname:
+				continue
+			mo = _parse3(mk.get("origin", "0 0 0"))
+			if math.dist(mo, _parse3(fish["origin"])) < 64 or not mk.get("targetname"):
+				continue
+			keys = {"targetname": mk["targetname"].lower(), "lc_template": tname, "lc_class": "monster_lc_fisherman",
+				"lc_max": mk.get("MaxNPCCount", "1"), "lc_live": "1", "lc_freq": "0",
+				"lc_on": "0" if mk.get("StartDisabled", "0") == "1" else "1",
+				"lc_group": "-", "lc_hide": "0", "lc_waitrappel": "0", "lc_dest": "",
+				"lc_first": "-", "lc_crash": "0 0 0", "lc_pointtemplate": "0"}
+			out.append({"model": "fisherman", "origin": mk.get("origin"), "angles": mk.get("angles", "0 0 0"),
+				"seq": "idle", "classname": "monster_lc_maker", "keys": keys})
+		started = {v.split(",")[0].strip().lower() for e in ents for k, v in _outputs(e)
+			if len(v.split(",")) > 1 and v.split(",")[1].strip().lower() == "start"}
+		for e in ents:
+			if e.get("classname") != "logic_choreographed_scene" or "fisherman" not in e.get("SceneFile", ""):
+				continue
+			name = (e.get("targetname") or "").lower()
+			f = "scripts/lc/" + Path(e["SceneFile"].replace("\\", "/")).stem.lower() + ".txt"
+			if name in started and f not in mine and name in IO_ENDING:
+				out.append({"raw": {"classname": "lc_scene", "origin": e.get("origin", "0 0 0"),
+					"targetname": name, "lc_file": f}})
 	# The map's entity I/O (bake_lostcoast_io.py), run by one director entity
 	out.append({"raw": {"classname": "lc_io", "origin": "0 0 0",
 		"lc_io": f"scripts/lc/{src_bsp.stem.lower()}.lcio"}})

@@ -40,6 +40,14 @@ CLASSES = {
 OWNED = re.compile(r"^(lcs_fisherman|fisherman|cannon_fire|cannister_|smoke_canister|fire_town|npcmaker_fisherman|"
 	r"trigger_fisherman|speaker_nag|seagull|counter_combinedeath|combine_death_case|e3_start|fade_intro|blackout|"
 	r"hook3_prop|maker_harpoon|keys$|tonemap_controller)")
+# ...but the end of the map is the director's: the fisherman's Kill at the
+# monastery, his second maker by the gate, and the outro scenes (lc_scene),
+# whose OnCompletion fades out and ends the game.
+ENDING = {"fisherman", "npcmaker_fisherman_post", "lcs_fisherman_outro1", "lcs_fisherman_outro2"}
+
+
+def owned(name: str) -> bool:
+	return bool(OWNED.match(name)) and name not in ENDING
 
 
 def entities(bsp: Path) -> list[dict]:
@@ -82,14 +90,14 @@ def bake(bsp: Path, out: Path) -> None:
 	for e in ents:
 		cls = e.get("classname", "")
 		name = e.get("targetname", "").lower()
-		if name and OWNED.match(name):
+		if name and owned(name):
 			continue
 		outs = []
 		for k, v in e["__out"]:
 			p = [x.strip() for x in v.split(",")]
 			while len(p) < 5:
 				p.append("")
-			if not p[0] or OWNED.match(p[0].lower()):
+			if not p[0] or owned(p[0].lower()):
 				dropped += 1
 				continue
 			try:
